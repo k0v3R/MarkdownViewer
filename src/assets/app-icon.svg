@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- Markdown Viewer app icon: full-bleed light rounded square, markdown "M"+down-arrow glyph from markdown.svg -->
+  <rect x="0" y="0" width="256" height="256" rx="60" fill="#f5f5f7" stroke="rgba(13,17,23,0.14)" stroke-width="4"/>
+  <!-- "M↓" glyph taken verbatim from src/assets/markdown.svg (32x32 -> 256x256, optically centered) -->
+  <path transform="translate(-4 -4) scale(8)" fill="#42a5f5" d="m14 10-4 3.5L6 10H4v12h4v-6l2 2 2-2v6h4V10zm12 6v-6h-4v6h-4l6 8 6-8z"/>
+</svg>

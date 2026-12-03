@@ -1,0 +1,1087 @@
+/* Markdown viewer styles ported from the ZCode preview pane
+   (MessageResponse + markdown-table/code-block element classes). */
+
+.md-scroll {
+  height: 100%;
+  width: 100%;
+  overflow: auto;
+  background: var(--bg);
+}
+
+.md-inner {
+  min-height: 100%;
+  padding: 16px;
+  background: var(--bg);
+}
+
+/* MessageResponse container: text-ui-base leading-[1.75] tracking-wide,
+   first child mt-0 / last child mb-0. */
+.md-root {
+  min-width: 0;
+  overflow-wrap: break-word;
+  font-size: var(--ui-font-size);
+  line-height: 1.75;
+  letter-spacing: 0.025em;
+  color: var(--fg);
+}
+.md-root > :first-child {
+  margin-top: 0;
+}
+.md-root > :last-child {
+  margin-bottom: 0;
+}
+/* ZCode's Streamdown root uses `space-y-4`: every non-last block gets a 16px
+   bottom margin. `:where()` keeps specificity at 0, so element margins below
+   (my-3 lists, mt-6 headings, my-4 blocks) still win, exactly like Tailwind. */
+:where(.md-root > :not(:last-child)) {
+  margin-bottom: 16px;
+}
+
+/* Headings: mt-6 mb-4 ladder (text-ui-xl/lg/base + font weights); they inherit
+   the root 1.75 line-height like ZCode (text-ui-* sets font-size only). */
+.md-root h1,
+.md-root h2,
+.md-root h3,
+.md-root h4,
+.md-root h5,
+.md-root h6 {
+  margin: 24px 0 16px;
+}
+.md-h1 {
+  font-size: var(--ui-xl);
+  font-weight: 600;
+}
+.md-h2 {
+  font-size: var(--ui-lg);
+  font-weight: 600;
+}
+.md-h3,
+.md-h4 {
+  font-size: var(--ui-font-size);
+  font-weight: 600;
+}
+.md-h5 {
+  font-size: var(--ui-font-size);
+  font-weight: 500;
+}
+.md-h6 {
+  font-size: var(--ui-font-size);
+  font-weight: 400;
+}
+
+/* Paragraphs have no own top margin; the 16px rhythm comes from space-y above.
+   Keep a bottom margin so consecutive paragraphs and p-before-block gaps match
+   ZCode (blockquote/list-item paragraphs override it back to 0). */
+.md-p {
+  margin: 0 0 16px;
+}
+
+.md-root strong,
+.md-root b {
+  font-weight: 500;
+}
+
+/* Inline code: rounded-md bg-markdown-inline-code/50 mx-0.5 px-1.5 py-0.5
+   font-mono text-ui-sm */
+.md-inline-code {
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--inline-code-bg) 50%, transparent);
+  margin: 0 2px;
+  padding: 2px 6px;
+  font-family: var(--font-mono);
+  font-size: var(--ui-sm);
+}
+
+/* Blockquote: my-4 border-l-2 pl-3 text-foreground-subtle
+   [&_p]:my-0 [&_p+p]:mt-2 */
+.md-blockquote {
+  margin: 16px 0;
+  border-left: 2px solid var(--border);
+  padding-left: 12px;
+  color: var(--fg-subtle);
+}
+.md-blockquote .md-p {
+  margin: 0;
+}
+.md-blockquote .md-p + .md-p {
+  margin-top: 8px;
+}
+
+/* Lists */
+.md-ul {
+  margin: 12px 0;
+  list-style: disc outside;
+  padding-left: 20px;
+}
+.md-ol {
+  margin: 12px 0;
+  list-style: decimal inside;
+  padding-left: 0;
+}
+/* space-y-1.5: 6px between list items only (not before the first). */
+.md-li + .md-li {
+  margin-top: 6px;
+}
+.md-ul .md-ul,
+.md-ul .md-ol,
+.md-ol .md-ul,
+.md-ol .md-ol {
+  margin: 6px 0;
+}
+.md-li {
+  padding-left: 4px;
+}
+.md-li > .md-p {
+  display: inline;
+  margin: 0;
+}
+.md-ul .md-li::marker,
+.md-ol .md-li::marker {
+  color: var(--fg-subtlest);
+}
+.md-li > input[type="checkbox"] {
+  margin: 0 8px 0 -20px;
+  vertical-align: middle;
+}
+
+/* Streamdown default hr: my-6 border-border, 1px top border, height 0. */
+.md-hr {
+  height: 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 24px 0;
+}
+
+/* Links: wrap-anywhere font-medium text-icon-blue no-underline,
+   hover dotted underline offset 4 */
+.md-link {
+  overflow-wrap: anywhere;
+  color: var(--link);
+  font-weight: 500;
+  text-decoration: none;
+  text-underline-offset: 4px;
+}
+.md-link:hover {
+  text-decoration: underline dotted;
+}
+
+/* Tables: rounded-xl border frame, border-separate rows,
+   subtle header row (ported markdown-table.tsx). */
+.md-table-root {
+  margin: 16px 0;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+.md-table-frame {
+  position: relative;
+  width: 100%;
+}
+.md-table-border {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+.md-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  /* ZCode hides the native scrollbar (`!scrollbar-hide`): the hover-only
+     virtual scrollbar below the frame takes over. */
+  scrollbar-width: none;
+}
+.md-table-scroll::-webkit-scrollbar {
+  display: none;
+}
+.md-table-width {
+  min-width: 100%;
+  width: max-content;
+}
+
+/* Table toolbar: save-as-csv / copy-as-markdown icons above the frame. */
+.md-table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+/* Hover-only virtual scrollbar under the frame (ZCode markdown-table):
+   container `py-1 opacity-0 group-hover:opacity-100`, track `mt-1 h-3.5
+   rounded-full bg-foreground/3`, thumb `h-3 bg-foreground/20 hover:/40`.
+   The bar is `invisible` unless the table actually overflows (ZCode gates it
+   on `tableWidth - trackWidth > 1`). */
+.md-table-hscroll {
+  padding: 4px 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+.md-table-hscroll.overflowing {
+  visibility: visible;
+}
+.md-table-frame:hover .md-table-hscroll.overflowing {
+  opacity: 1;
+  pointer-events: auto;
+}
+/* ZCode pins the virtual bar to the viewport bottom for tables taller than
+   80% of the scrollport. */
+.md-table-hscroll.sticky {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+}
+.md-table-hscroll-track {
+  margin-top: 4px;
+  width: 100%;
+  height: 14px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--fg) 3%, transparent);
+  touch-action: none;
+}
+.md-table-hscroll-thumb {
+  width: 0;
+  height: 12px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--fg) 20%, transparent);
+  transition: background-color 150ms ease;
+}
+.md-table-hscroll-thumb:hover {
+  background: color-mix(in srgb, var(--fg) 40%, transparent);
+}
+
+/* Inset edge shadows shown while the table overflows on either side. */
+.md-table-edge-shadow {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 10;
+  width: 24px;
+  pointer-events: none;
+}
+.md-table-edge-shadow.left {
+  left: 0;
+  border-radius: 12px 0 0 12px;
+  box-shadow: inset 12px 0 12px -12px color-mix(in srgb, #000 15%, transparent);
+}
+.md-table-edge-shadow.right {
+  right: 0;
+  border-radius: 0 12px 12px 0;
+  box-shadow: inset -12px 0 12px -12px color-mix(in srgb, #000 15%, transparent);
+}
+
+/* ZCode dialog transitions shared by the mermaid preview dialog (the table
+   preview dialog itself is intentionally not ported — ADR-0002). */
+@keyframes md-dialog-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes md-dialog-zoom {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.md-table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--ui-font-size);
+}
+.md-th {
+  border-bottom: 1px solid var(--border);
+  padding: 8px 12px;
+  text-align: left;
+  font-weight: 400;
+  color: var(--fg-subtlest);
+  min-width: 64px;
+  max-width: 448px;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.md-td {
+  border-bottom: 1px solid var(--border);
+  padding: 8px 12px;
+  color: var(--fg);
+  vertical-align: top;
+  min-width: 64px;
+  max-width: 448px;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.md-tr {
+  transition: background-color 0.15s ease;
+}
+.md-tr:hover {
+  /* ZCode `hover:bg-hover/20` — the hover token at 20% strength. */
+  background: color-mix(in srgb, var(--hover) 20%, transparent);
+}
+.md-tr:last-child > .md-td {
+  border-bottom: 0;
+}
+
+/* Images: ported markdown-image.tsx - thumbnail button, shimmer, error box,
+   zoom lightbox. Thumbnail capped at 50% width like ZCode. */
+.md-img-button {
+  position: relative;
+  display: block;
+  margin: 16px 0;
+  width: fit-content;
+  max-width: 50%;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: none;
+  cursor: zoom-in;
+}
+.md-img-button:focus-visible,
+.md-icon-btn:focus-visible,
+.md-image-viewer-nav:focus-visible,
+.md-zoom-level:focus-visible,
+.md-zoom-menu-item:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+.md-img {
+  display: block;
+  max-width: 100%;
+  max-height: 360px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  object-fit: cover;
+}
+/* ZCode's loading placeholder: 176x176 shimmer (card -> background -> card,
+   135deg, 240% wide, 1.8s) with a spinner icon on top. */
+.md-img.loading {
+  width: 176px;
+  height: 176px;
+  background-color: var(--card);
+  background-image: linear-gradient(
+    135deg,
+    var(--card) 0%,
+    var(--bg) 50%,
+    var(--card) 100%
+  );
+  background-size: 240% 100%;
+  animation: md-image-shimmer 1.8s linear infinite;
+}
+.md-img-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fg-subtle);
+  pointer-events: none;
+}
+.md-img-loading svg {
+  animation: md-spin 1s linear infinite;
+}
+/* ZCode image gallery: 2+ images in one paragraph become a responsive grid
+   (1 column, 2 at sm, flex row of 176px tiles at md). */
+.md-img-gallery {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 16px 0;
+}
+.md-img-gallery .md-img-button {
+  width: 100%;
+  height: 128px;
+  max-width: none;
+  margin: 0;
+}
+.md-img-gallery .md-img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+}
+@media (min-width: 640px) {
+  .md-img-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 768px) {
+  .md-img-gallery {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .md-img-gallery .md-img-button {
+    width: auto;
+    height: 176px;
+    flex: none;
+  }
+  .md-img-gallery .md-img {
+    width: auto;
+    height: 176px;
+  }
+}
+@keyframes md-image-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@keyframes md-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* ZCode's image-unavailable box: bordered surface panel with an icon only
+   (`md:h-44 md:w-56`, icon aria-label carries the message). */
+.md-img-error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 16px 0;
+  min-height: 128px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--fg-subtle);
+}
+@media (min-width: 768px) {
+  .md-img-error {
+    height: 176px;
+    width: 224px;
+    flex: none;
+  }
+}
+/* ZCode image preview: translucent app-background overlay with a blur, a
+   pan/zoom surface, a floating zoom/download bar, close and prev/next. */
+.md-image-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: color-mix(in srgb, var(--bg) 95%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.md-image-viewer-viewport {
+  position: absolute;
+  top: 80px;
+  right: 56px;
+  bottom: 96px;
+  left: 56px;
+  overflow: hidden;
+}
+@media (min-width: 640px) {
+  .md-image-viewer-viewport {
+    right: 64px;
+    left: 64px;
+  }
+}
+.md-image-viewer-surface {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  will-change: transform;
+}
+.md-image-viewer-surface[data-dragging="true"] {
+  cursor: grabbing;
+}
+.md-image-viewer-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  object-fit: contain;
+  pointer-events: none;
+  box-shadow: 0 20px 60px rgb(0 0 0 / 0.25);
+}
+.md-image-viewer-actions {
+  position: absolute;
+  top: 48px;
+  right: 80px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+}
+.md-image-viewer-actions .md-icon-btn {
+  border-radius: 9999px;
+}
+.md-image-viewer-divider {
+  width: 1px;
+  height: 20px;
+  margin: 0 2px;
+  background: var(--border);
+}
+.md-zoom-level {
+  min-width: 40px;
+  height: 24px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: var(--ui-sm);
+  cursor: pointer;
+}
+.md-zoom-level:hover {
+  background: var(--hover);
+}
+.md-zoom-level.mono {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--fg-subtle);
+}
+.md-image-viewer-close {
+  position: absolute;
+  top: 48px;
+  right: 16px;
+  z-index: 20;
+}
+.md-image-viewer-close .md-icon-btn {
+  border-radius: 9999px;
+}
+.md-image-viewer-nav {
+  position: absolute;
+  bottom: 16px;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: var(--bg);
+  color: var(--fg);
+  cursor: pointer;
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+}
+.md-image-viewer-nav.prev {
+  left: 16px;
+}
+.md-image-viewer-nav.next {
+  right: 16px;
+}
+.md-image-viewer-nav:hover {
+  background: color-mix(in srgb, var(--bg) 80%, var(--fg) 20%);
+}
+
+/* ZCode scrollbars. The app-wide `scrollbar-color` must be reset to `auto`
+   inside the viewer: a non-auto scrollbar-color makes Chromium ignore
+   ::-webkit-scrollbar entirely (CSSWG #9856), which is what made our bars look
+   like always-visible native ones. The thumb is 14px with a 3px transparent
+   inset (8px visible), pill-shaped, min 32px, and is transparent at rest —
+   scrollbarActivity.ts reveals it on scroll / pointer near the bar and darkens
+   it on hover (30% fg) and drag (45% fg). */
+@property --zcode-scrollbar-thumb {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0000;
+}
+.md-scroll,
+.md-scroll * {
+  --zcode-scrollbar-thumb: transparent;
+  scrollbar-color: auto;
+}
+.md-scroll::-webkit-scrollbar,
+.md-scroll *::-webkit-scrollbar {
+  width: 14px;
+  height: 14px;
+}
+.md-scroll::-webkit-scrollbar-track,
+.md-scroll *::-webkit-scrollbar-track {
+  background: transparent;
+}
+.md-scroll::-webkit-scrollbar-thumb,
+.md-scroll *::-webkit-scrollbar-thumb {
+  background-color: var(--zcode-scrollbar-thumb);
+  background-clip: padding-box;
+  border: 3px solid transparent;
+  border-radius: 9999px;
+  min-width: 32px;
+  min-height: 32px;
+}
+.md-scroll::-webkit-scrollbar-corner,
+.md-scroll *::-webkit-scrollbar-corner {
+  background: transparent;
+}
+[data-scrollbar-active] {
+  --zcode-scrollbar-thumb: var(--border);
+}
+[data-scrollbar-active][data-scrollbar-hover] {
+  --zcode-scrollbar-thumb: color-mix(in oklab, var(--fg) 30%, transparent);
+}
+[data-scrollbar-active][data-scrollbar-dragging] {
+  --zcode-scrollbar-thumb: color-mix(in oklab, var(--fg) 45%, transparent);
+}
+[data-scrollbar-hover]::-webkit-scrollbar-thumb {
+  background-color: color-mix(in oklab, var(--fg) 30%, transparent);
+}
+[data-scrollbar-dragging]::-webkit-scrollbar-thumb {
+  background-color: color-mix(in oklab, var(--fg) 45%, transparent);
+}
+/* Code block: my-4 border border-border, header (language + actions),
+   body p-2 pt-0 pb-3, shiki github-light/github-dark. The whole card — header
+   and diffs field alike — paints the "paper" (--card: white in light, raised
+   in dark) and reads as one white block against the page's --bg. */
+.md-codeblock {
+  margin: 16px 0;
+  border: 1px solid var(--border);
+  background: var(--card);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.md-codeblock-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  /* ZCode header override: `pl-3 pr-2 pt-2` (+pb-2) — buttons land 4px from
+     the right edge via the actions row's -mr-1. */
+  padding: 8px 8px 8px 12px;
+  font-size: var(--ui-font-size);
+  color: var(--fg-subtle);
+  user-select: none;
+}
+/* ZCode chip: plain colored file icon (16px) + mono lowercase label,
+   no border box. Label truncates like ZCode's `truncate` span. */
+.md-codeblock-lang {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--fg);
+  font-family: var(--font-mono-code);
+  font-size: var(--ui-font-size);
+  line-height: 1.5;
+  text-transform: lowercase;
+  user-select: none;
+}
+.md-codeblock-lang-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.md-codeblock-lang-icon {
+  flex: none;
+}
+/* ZCode actions row: `-my-1 -mr-1` pulls the 28px buttons 4px into the
+   header's 8px/12px padding, so 4px of padding stays around each button. */
+.md-codeblock-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: -4px -4px -4px auto;
+}
+/* ZCode ghost `icon-md` button: 28x28, rounded-lg, icon at 85% opacity
+   (user request; ZCode draws it full-foreground),
+   hover/active = --muted (10% foreground mix). */
+.md-icon-btn {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fg);
+  opacity: 0.85;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+.md-icon-btn:hover {
+  background: var(--hover);
+}
+.md-icon-btn.active {
+  background: color-mix(in srgb, var(--fg) 10%, transparent);
+}
+.md-icon-btn:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+.md-icon-btn.sm {
+  width: 24px;
+  height: 24px;
+}
+.md-icon-btn.round {
+  border-radius: 9999px;
+}
+.md-icon-btn.bordered {
+  border: 1px solid var(--border);
+  background: var(--card);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+}
+
+/* ZCode tooltips (Radix look): bg-tooltip, border-border, rounded-lg,
+   px-3 py-1.5, text-ui-sm. Rendered in a portal so code-block overflow
+   clipping cannot cut them off. */
+.md-tip {
+  display: inline-flex;
+}
+.md-tip-bubble {
+  position: fixed;
+  z-index: 80;
+  max-width: 320px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--tooltip-bg);
+  color: var(--tooltip-fg);
+  font-size: var(--ui-sm);
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 6px));
+  animation: md-tip-in 100ms ease-out;
+}
+.md-tip-bubble.bottom {
+  transform: translate(-50%, 6px);
+}
+@keyframes md-tip-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/* ZCode code viewer: Cascadia Mono 12px on a fixed 20px line pitch.
+   Body wrapper = `p-2 pt-0 pb-3` (8px sides, 12px bottom); the inner scroll
+   element contributes `px-2 pb-2` (deviation: the last-line-to-bar gap is
+   shrunk 1.5x to 5.33px per user request), so text keeps the approved 16px
+   side offsets while the scrollbar sits 8px inside the card's sides and 12px
+   above its bottom edge — exactly where ZCode's diffs scroller draws it. */
+.md-codeblock-body {
+  padding: 0 8px 12px;
+}
+.md-codeblock-scroll {
+  padding: 0 8px 5.33px;
+  /* ZCode's diffs scroller is `overflow: scroll clip`: the 6px strip is always
+     reserved, even when the code fits. */
+  overflow: scroll clip;
+  font-family: var(--font-mono-code);
+  font-size: 12px;
+  line-height: 20px;
+  /* ZCode's diffs scroller: tabs at 2 columns, no horizontal chaining. */
+  tab-size: 2;
+  overscroll-behavior-x: none;
+}
+.md-codeblock-body.wrap .md-codeblock-scroll {
+  overflow: scroll clip;
+}
+/* ZCode's code viewer is a @pierre/diffs element inside a shadow root, so the
+   app-wide 14px ::-webkit-scrollbar and the activity-scrollbar rules never
+   reach it. Its own bar is a 6px strip with a 4px visible thumb
+   (`border: 1px solid transparent` + `background-clip: content-box`,
+   `border-radius: 3px`), transparent until the code area is hovered; the hover
+   colour is `--diffs-bg-context` = "--diffs-bg" (background) mixed 1.5% black
+   (light) / 7.5% white (dark) — deliberately barely visible. Specificity beats
+   the 14px `.md-scroll *` rules above. */
+.md-scroll .md-codeblock-scroll::-webkit-scrollbar {
+  width: 0;
+  height: 6px;
+}
+.md-scroll .md-codeblock-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.md-scroll .md-codeblock-scroll::-webkit-scrollbar-thumb {
+  background-color: transparent;
+  background-clip: content-box;
+  border: 1px solid transparent;
+  border-radius: 3px;
+}
+.md-scroll .md-codeblock-scroll::-webkit-scrollbar-corner {
+  background: transparent;
+}
+.md-codeblock-body:hover .md-codeblock-scroll::-webkit-scrollbar-thumb {
+  background-color: color-mix(in lab, var(--card) 98.5%, #000);
+}
+.theme-dark
+  .md-codeblock-body:hover
+  .md-codeblock-scroll::-webkit-scrollbar-thumb {
+  background-color: color-mix(in lab, var(--card) 92.5%, #fff);
+}
+.md-code-line {
+  display: flex;
+  min-width: max-content;
+}
+.md-codeblock-body.wrap .md-code-line {
+  min-width: 0;
+}
+.md-code-text {
+  white-space: pre;
+}
+/* Flex item must be allowed to shrink below its content or nothing wraps. */
+.md-codeblock-body.wrap .md-code-text {
+  white-space: pre-wrap;
+  word-break: break-all;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.md-code-text > span {
+  color: var(--cl, inherit);
+}
+.theme-dark .md-code-text > span {
+  color: var(--cd, inherit);
+}
+.md-code-fallback {
+  margin: 0;
+  white-space: pre;
+  font: inherit;
+  color: var(--fg);
+}
+
+/* Mermaid fences use the code-block component with ZCode's mermaid overrides:
+   `rounded-none border-0 bg-transparent` (no card frame at all). The header
+   carries preview + copy and the body holds the diagram. */
+.md-mermaid-block {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.md-mermaid-body {
+  overflow-x: auto;
+  text-align: center;
+}
+.md-mermaid-svg svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+.md-mermaid-loading {
+  padding: 8px 0;
+  color: var(--fg-subtle);
+  font-size: var(--ui-sm);
+}
+.md-mermaid-empty {
+  padding: 8px 0;
+  color: var(--fg-subtle);
+  font-size: var(--ui-sm);
+}
+.md-mermaid-error {
+  padding: 8px 0;
+  color: #e5484d;
+  font-size: var(--ui-sm);
+  white-space: pre-wrap;
+}
+
+/* Mermaid preview dialog: 90vw x 86vh card, 48px header with zoom controls,
+   popover canvas that pans while zoomed. */
+.md-mermaid-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgb(0 0 0 / 0.6);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  animation: md-dialog-fade 100ms ease-out;
+}
+.md-mermaid-card {
+  display: flex;
+  flex-direction: column;
+  width: 90vw;
+  max-width: 90vw;
+  height: 86vh;
+  max-height: 86vh;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+  animation: md-dialog-zoom 100ms ease-out;
+}
+.md-mermaid-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 48px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+}
+.md-mermaid-title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fg);
+  font-size: var(--ui-font-size);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.md-mermaid-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+.md-zoom-menu-wrap {
+  position: relative;
+}
+.md-zoom-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 144px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+.md-zoom-menu-item {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg);
+  font-size: var(--ui-font-size);
+  text-align: left;
+  cursor: pointer;
+}
+.md-zoom-menu-item:hover {
+  background: var(--hover);
+}
+.md-zoom-menu-separator {
+  height: 1px;
+  margin: 4px -4px;
+  background: var(--border);
+}
+.md-mermaid-canvas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--card);
+  cursor: grab;
+  touch-action: none;
+}
+.md-mermaid-canvas:active,
+.md-mermaid-surface[data-dragging="true"] {
+  cursor: grabbing;
+}
+.md-mermaid-surface {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: top left;
+  user-select: none;
+  will-change: transform;
+}
+.md-mermaid-surface svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+
+/* Mermaid diagrams render inside the viewer; center them. */
+.md-inner .md-codeblock pre,
+.md-inner pre[data-streamdown] {
+  margin: 0;
+}
+
+/* KaTeX display blocks scroll horizontally like ZCode. */
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 0;
+}
+.md-root .katex {
+  font-size: 1.05em;
+}
+
+/* Viewer toasts (ZCode's table/image feedback messages). */
+.md-toast-host {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.md-toast {
+  max-width: min(480px, calc(100vw - 48px));
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--fg);
+  font-size: var(--ui-sm);
+  line-height: 1.4;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.12);
+  animation: md-tip-in 120ms ease-out;
+}
+.md-toast.error {
+  color: #e5484d;
+}
+
+.md-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .md-img.loading,
+  .md-img-loading svg,
+  .md-toast,
+  .md-tip-bubble,
+  .md-mermaid-dialog,
+  .md-mermaid-card {
+    animation: none;
+  }
+}

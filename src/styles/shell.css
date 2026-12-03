@@ -1,0 +1,546 @@
+/* App shell: layout, mode strip, editor, status bar, find bar. */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  overflow: hidden;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* Custom title bar (frameless window): icon + menus + mode toggle + controls space. */
+.titlebar {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  /* Bottom-align items with the native window controls strip (30px tall). */
+  padding-bottom: 10px;
+  height: 40px;
+  padding-left: 10px;
+  background: var(--bg);
+  user-select: none;
+  /* Leave room for the native window controls overlay on the right. */
+  padding-right: calc(100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px));
+}
+.titlebar-drag {
+  position: absolute;
+  inset: 0;
+  -webkit-app-region: drag;
+}
+.titlebar-drag.titlebar-flex {
+  position: static;
+  flex: 1;
+  align-self: stretch;
+}
+.titlebar-icon {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  margin-right: 6px;
+  pointer-events: none;
+}
+.titlebar-menus {
+  position: relative;
+  display: flex;
+  gap: 2px;
+}
+.titlebar-menu-wrap {
+  position: relative;
+  -webkit-app-region: no-drag;
+}
+.titlebar-menu-btn {
+  border: 0;
+  background: transparent;
+  padding: 4px 9px;
+  border-radius: 6px;
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+.titlebar-menu-btn:hover,
+.titlebar-menu-btn.open {
+  background: var(--hover);
+}
+
+/* Compact dropdown menus (in-window replacements for native popups). */
+.menu-backdrop {
+  position: fixed;
+  inset: 40px 0 0 0; /* below the title bar so menu buttons stay hoverable */
+  z-index: 40;
+}
+.menu-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 41;
+  min-width: 200px;
+  padding: 3px 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
+  user-select: none;
+}
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: calc(100% - 8px);
+  height: 24px;
+  margin: 0 4px;
+  padding: 0 12px 0 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.menu-item:hover {
+  background: var(--hover);
+}
+.menu-item:disabled {
+  color: var(--fg-subtlest);
+  cursor: default;
+}
+.menu-item:disabled:hover {
+  background: transparent;
+}
+/* Flyout parent: keeps the nested dropdown anchored to the item. */
+.menu-sub-wrap {
+  position: relative;
+}
+.menu-submenu {
+  /* Adjacent (no gap) so crossing over never leaves the parent hover area;
+     pulled up by the dropdown padding to align the first item with the row. */
+  top: -3px;
+  left: 100%;
+}
+.menu-mark {
+  width: 14px;
+  height: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  color: var(--fg);
+}
+.menu-radio-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--fg);
+}
+.menu-label {
+  white-space: nowrap;
+  /* Long recent-file paths truncate instead of stretching the dropdown. */
+  max-width: 340px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.menu-accel {
+  margin-left: auto;
+  padding-left: 18px;
+  color: var(--fg-subtlest);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.menu-separator {
+  height: 1px;
+  margin: 3px 8px;
+  background: var(--border);
+}
+
+/* Right-click menu: the File/Edit/View dropdown chrome repositioned to the
+   pointer — a transparent full-screen backdrop closes it, the dropdown itself
+   is fixed at the click point (clamped to the window by ContextMenu.tsx). */
+.ctx-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+}
+.ctx-menu {
+  position: fixed;
+  z-index: 71;
+}
+
+/* While a menu is open, drag regions must take clicks instead of handing them
+   to the OS window manager - otherwise clicking them can not close the menu. */
+body.menu-open .titlebar-drag,
+body.menu-open .tabs-rest {
+  -webkit-app-region: no-drag;
+}
+.titlebar-mode {
+  position: relative;
+  -webkit-app-region: no-drag;
+}
+.titlebar-separator {
+  position: relative;
+  width: 1px;
+  /* Matches the mode toggle height so its top edge reaches the toggle's top. */
+  height: 24px;
+  margin: 0 8px;
+  background: var(--border);
+}
+.titlebar-controls-space {
+  width: 4px;
+}
+
+.mode-toggle {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--card);
+}
+.mode-toggle button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--fg-subtle);
+  font-size: var(--ui-sm);
+  font-family: var(--font-sans);
+  cursor: pointer;
+}
+.mode-toggle button.active {
+  background: var(--hover);
+  color: var(--fg);
+}
+.mode-toggle button + button {
+  border-left: 1px solid var(--border);
+}
+
+/* Document tab strip. Tabs pan inside .tabs-scroll when they overflow the
+   window; chevron buttons drive the pan (the native bar is hidden). No left
+   padding: the first tab starts flush against the window edge (user request). */
+.tabs-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 34px;
+  padding: 4px 6px 0 0;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+  user-select: none;
+}
+.tabs-scroll {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs-scroll::-webkit-scrollbar {
+  display: none;
+}
+.tabs-scroll-btn {
+  width: 24px;
+  height: 24px;
+  margin: 0 0 5px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg-subtle);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+  flex: 0 0 auto;
+}
+.tabs-scroll-btn:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+.tabs-scroll-btn:disabled {
+  color: var(--fg-subtlest);
+  cursor: default;
+}
+.tabs-scroll-btn:disabled:hover {
+  background: transparent;
+  color: var(--fg-subtlest);
+}
+.tabs-rest {
+  flex: 1;
+  align-self: stretch;
+  -webkit-app-region: drag;
+  min-width: 24px;
+}
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 240px;
+  min-width: 160px;
+  padding: 5px 8px 5px 12px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  background: transparent;
+  color: var(--fg-subtle);
+  font-size: var(--ui-sm);
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+  white-space: nowrap;
+}
+.tab:hover {
+  background: var(--hover);
+}
+.tab.active {
+  background: var(--card);
+  border-color: var(--border);
+  color: var(--fg);
+  cursor: default;
+}
+.tab-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.tab-dirty-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--link);
+  flex: 0 0 auto;
+}
+.tab-close {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fg-subtle);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+.tab-close:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+.tab-new {
+  width: 24px;
+  height: 24px;
+  margin: 0 0 5px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fg-subtle);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+  flex: 0 0 auto;
+}
+.tab-new:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+
+.content {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.doc-pane {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+
+/* Plain text editor (classic Notepad editing surface). The `md-scroll` class
+   (added in PlainTextEditor.tsx) reuses the viewer's activity scrollbar rules,
+   so edit mode draws the same bar as the preview. Bottom padding is 12px / 1.5
+   (user request): the gap from the last line down to the horizontal bar. */
+.editor {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  outline: none;
+  resize: none;
+  margin: 0;
+  padding: 12px 16px 8px;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.5;
+  tab-size: 4;
+  caret-color: var(--fg);
+}
+.editor::selection {
+  background: var(--selection);
+}
+.editor.wrap {
+  white-space: pre-wrap;
+  overflow-x: hidden;
+}
+.editor.no-wrap {
+  white-space: pre;
+  overflow-x: auto;
+}
+
+/* Status bar (classic Notepad). */
+.statusbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 24px;
+  padding: 0 12px;
+  font-size: 12px;
+  color: var(--fg-subtle);
+  background: var(--statusbar-bg);
+  border-top: 1px solid var(--border);
+  user-select: none;
+  white-space: nowrap;
+}
+.statusbar .spacer {
+  flex: 1;
+}
+.statusbar .cell {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.statusbar .zoom-cell {
+  min-width: 46px;
+  text-align: center;
+}
+
+/* Find / replace bar. */
+.findbar {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  font-size: 12px;
+}
+.findbar-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.find-input {
+  height: 26px;
+  min-width: 170px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 12px;
+  outline: none;
+}
+.find-input:focus {
+  border-color: var(--link);
+}
+.findbar-btn {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--fg);
+  font-size: 12px;
+  font-family: var(--font-sans);
+  cursor: pointer;
+}
+.findbar-btn:hover {
+  background: var(--hover);
+}
+.findbar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--fg-subtle);
+  cursor: pointer;
+}
+.findbar select {
+  height: 26px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--fg);
+  font-size: 12px;
+}
+.findbar .status {
+  color: var(--fg-subtlest);
+  min-width: 70px;
+}
+.findbar .close-btn {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fg-subtle);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+}
+.findbar .close-btn:hover {
+  background: var(--hover);
+}
+
+/* Drop overlay while dragging files onto the window. */
+.drop-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--bg) 75%, transparent);
+  border: 2px dashed var(--link);
+  color: var(--fg-subtle);
+  font-size: var(--ui-lg);
+  pointer-events: none;
+}

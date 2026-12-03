@@ -1,0 +1,45 @@
+name: Feature request
+description: Suggest an idea for Markdown Viewer.
+labels: ["needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Keep the spirit in mind: small, fast, unsurprising — a viewer first
+        (ZCode parity) inside a classic Notepad shell. Viewer changes must stay
+        consistent with the ZCode parity ADR
+        (`docs/adr/0002-zcode-viewer-parity.md`).
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / use case
+      description: What are you trying to do, and what gets in the way?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Viewer
+        - Editor
+        - Shell
+        - Files / IO
+        - Packaging / build
+        - Other
+    validations:
+      required: true

@@ -1,0 +1,30 @@
+# Normalize line endings; keep Windows-friendly defaults for this repo.
+* text=auto
+
+# Source
+*.ts text
+*.tsx text
+*.js text
+*.mjs text
+*.mts text
+*.json text
+*.css text
+*.html text
+*.md text
+*.svg text
+*.yml text
+*.yaml text
+
+# Windows / binaries
+*.png binary
+*.ico binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.exe binary
+*.dll binary
+*.asar binary
+
+# Scripts that must keep CRLF on checkout for PowerShell 5.1
+*.ps1 text working-tree-encoding=UTF-8 eol=crlf
