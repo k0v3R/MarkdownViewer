@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from "electron";
 import type {
+  AppApi,
   AppEvent,
   FileReadResult,
   FileStatResult,
@@ -9,7 +10,9 @@ import type {
   SaveOptions,
 } from "@shared/types";
 
-const api = {
+// Annotated with the renderer-facing contract: drift between this object and
+// AppApi (missing or extra methods) fails typecheck.
+const api: AppApi = {
   getSession: (): Promise<AppSession> => ipcRenderer.invoke("session:get"),
   patchSession: (patch: Partial<AppSession>): Promise<void> =>
     ipcRenderer.invoke("session:patch", patch),

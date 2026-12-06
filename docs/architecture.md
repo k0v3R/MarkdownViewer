@@ -5,9 +5,9 @@ Three Electron processes with one strict rule: **the renderer never touches the 
 ## Processes
 
 - **main** (`electron/main/`) — window creation, single-instance lock, the hidden native application menu (`menu.ts`; the right-click text menu is renderer-drawn in `src/shell/ContextMenu.tsx` so it shares the dropdown chrome), file IO over the shared codecs (`files.ts`), session store (`session.ts`), `mdimg://` protocol, all `ipcMain` handlers.
-- **preload** (`electron/preload/index.ts`) — `contextBridge` exposes `window.api` under `contextIsolation` + `sandbox: true`. The exposed surface is typed by `AppApi` in `shared/types.ts`.
+- **preload** (`electron/preload/index.ts`) — `contextBridge` exposes `window.api` under `contextIsolation` + `sandbox: true`. The exposed object is annotated with `AppApi` in `shared/types.ts`, so drift between the two surfaces fails typecheck.
 - **renderer** (`src/`) — React app: document state machine in `App.tsx`, markdown viewer in `src/viewer/` (streamdown + Shiki + KaTeX + Mermaid, ZCode-identical styles — see [Viewer rendering](#viewer-rendering)), classic shell chrome in `src/shell/`.
-- **shared** (`shared/`) — types and pure logic used by all three sides: `types.ts`, `text.ts` (encodings/EOL codecs), `policy.ts` (conflict decisions), `extensions.ts` (one openable-extension allowlist).
+- **shared** (`shared/`) — types and pure logic used by all three sides: `types.ts`, `text.ts` (encodings/EOL codecs), `policy.ts` (conflict decisions), `extensions.ts` (one openable-extension allowlist), `images.ts` (image-extension allowlist for `mdimg://` and image saving).
 
 ## IPC contract
 

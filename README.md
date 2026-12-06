@@ -19,8 +19,13 @@ Notepad-style shell.
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6.svg)]()
 [![Tests](https://img.shields.io/badge/tests-120%20passing-brightgreen.svg)]()
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/preview-dark.png">
+  <img src="docs/img/preview-light.png" alt="Markdown Viewer — markdown preview of demo.md" width="340" />
+</picture>
+
 <p>
-  <img src="docs/img/preview-light.png" alt="Markdown Viewer — markdown preview of demo.md" width="220" />
+  <img src="docs/img/preview-light-code.png" alt="Preview: code fields, math, Mermaid, table" width="220" />
   &nbsp;&nbsp;
   <img src="docs/img/edit-light.png" alt="Edit mode — plain text" width="220" />
   &nbsp;&nbsp;
@@ -51,7 +56,7 @@ built automatically by CI for Windows x64. The installer registers the
   code highlighting *without* line numbers, zai light/dark design tokens
 - **Code fields** exactly like ZCode: language chip with the matching file icon
   (all 1146 ZCode material icons), wrap + copy actions, 6px hover-only scroller
-- **Tables**: rounded frame with a copy / download-CSV / fullscreen toolbar;
+- **Tables**: rounded frame with a Copy Markdown / Download CSV toolbar;
   the hover-only virtual scrollbar appears only when the table overflows and
   sticks to the viewport bottom for tall tables
 - **Images**: bordered thumbnails, a gallery for 2+ images in one paragraph, and
@@ -68,7 +73,8 @@ built automatically by CI for Windows x64. The installer registers the
 - **Multi-document tabs**: drag to reorder, `+` for a new blank tab, per-tab
   mode/undo/scroll; closing the last blank tab closes the window
 - **Classic menus** File / Edit / View / Help over a hidden native accelerator
-  menu; custom title bar, status bar (`Ln x, Col y` · zoom · EOL · encoding)
+  menu; custom title bar, status bar (`Ln x, Col y` in edit, word/char counts
+  in preview, plus zoom · EOL · encoding)
 - **Find & Replace** (**Ctrl+F** / **Ctrl+H**, F3, direction, match case,
   wrap around) in edit mode
 - **Encodings like classic Notepad**: UTF-8 (default), UTF-8 BOM, UTF-16 LE/BE,

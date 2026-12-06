@@ -7,6 +7,9 @@
   "author": "k0v3R (https://github.com/k0v3R)",
   "license": "MIT",
   "private": true,
+  "engines": {
+    "node": ">=26"
+  },
   "scripts": {
     "dev": "electron-vite dev",
     "dev:renderer": "vite --config config/renderer-preview.config.mts",
