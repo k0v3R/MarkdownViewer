@@ -19,13 +19,11 @@ Notepad-style shell.
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6.svg)]()
 [![Tests](https://img.shields.io/badge/tests-120%20passing-brightgreen.svg)]()
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/img/preview-dark.png">
-  <img src="docs/img/preview-light.png" alt="Markdown Viewer — markdown preview of demo.md" width="340" />
-</picture>
-
 <p>
-  <img src="docs/img/preview-light-code.png" alt="Preview: code fields, math, Mermaid, table" width="220" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/preview-dark.png">
+    <img src="docs/img/preview-light.png" alt="Markdown Viewer — markdown preview of demo.md" width="220" />
+  </picture>
   &nbsp;&nbsp;
   <img src="docs/img/edit-light.png" alt="Edit mode — plain text" width="220" />
   &nbsp;&nbsp;
