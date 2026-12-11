@@ -1,7 +1,7 @@
 {
   "name": "markdown-viewer",
   "productName": "Markdown Viewer",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A simple .md file viewer for Windows - classic Notepad shell with a ZCode-style markdown preview",
   "main": "out/main/index.js",
   "author": "k0v3R (https://github.com/k0v3R)",
