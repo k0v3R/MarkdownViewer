@@ -143,4 +143,20 @@ describe("file IO", () => {
       expect(Number.isFinite(loaded.mtimeMs)).toBe(true);
     });
   });
+
+  it("rejects binaries and folders, opens extension-less text", () => {
+    withTempDir((dir) => {
+      // "MZ\x00\x01" - PE header with a NUL byte, the sniff's binary marker.
+      const binary = join(dir, "blob.bin");
+      writeFileSync(binary, Buffer.from([0x4d, 0x5a, 0x00, 0x01, 0x02]));
+      expect(() => readTextFileSync(binary)).toThrow(/does not appear to be a text file/i);
+
+      expect(() => readTextFileSync(dir)).toThrow(/folders cannot be opened/i);
+
+      const license = tempFileWithContent(dir, "LICENSE", "MIT License\n");
+      const loaded = readTextFileSync(license);
+      expect(loaded.text).toBe("MIT License\n");
+      expect(loaded.encoding).toBe("utf8");
+    });
+  });
 });

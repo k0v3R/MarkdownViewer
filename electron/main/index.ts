@@ -13,9 +13,9 @@ import {
   shell,
 } from "electron";
 import type { AppEvent, FileStatResult, AppSession, SaveOptions } from "@shared/types";
-import { OPENABLE_EXTENSIONS as SHARED_OPENABLE_EXTENSIONS } from "@shared/extensions";
+import { TEXT_EXTENSIONS } from "@shared/extensions";
 import { hasImageExtension } from "@shared/images";
-import { readTextFileSync, writeTextFileSync } from "./files";
+import { isProbablyTextFileSync, readTextFileSync, writeTextFileSync } from "./files";
 import {
   loadSessionSync,
   mergeSessionPatch,
@@ -82,10 +82,6 @@ async function readImageBytes(source: string): Promise<ImageBytes> {
 function safeFileName(name: string): string {
   return name.replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, " ").trim();
 }
-// The single shared allowlist (argv/associations, Open dialog filter, renderer drop).
-const OPENABLE_EXTENSIONS = new Set(
-  SHARED_OPENABLE_EXTENSIONS.map((ext) => `.${ext}`),
-);
 const ZOOM_MIN = 0.5;
 const ZOOM_MAX = 3;
 const ZOOM_STEP = 1.2;
@@ -151,16 +147,15 @@ function extractArgvPath(argv: string[]): string | null {
   // Packaged: argv = [exe, file]; dev: argv = [electron, projectDir, file?]
   const candidates = isDev ? argv.slice(2) : argv.slice(1);
   for (const arg of candidates) {
-    if (!arg.startsWith("-")) {
-      const ext = arg.slice(arg.lastIndexOf(".")).toLowerCase();
-      if (OPENABLE_EXTENSIONS.has(ext)) {
-        try {
-          // A directory named "foo.md" is not a file to open.
-          if (statSync(arg).isFile()) return arg;
-        } catch {
-          // Missing or inaccessible - not an openable path.
-        }
-      }
+    if (arg.startsWith("-")) continue;
+    try {
+      // A directory is not a file to open.
+      if (!statSync(arg).isFile()) continue;
+      // Any file whose bytes look like text - extension or its absence
+      // (LICENSE) does not matter; binary installs stay closed.
+      if (isProbablyTextFileSync(arg)) return arg;
+    } catch {
+      // Missing or inaccessible - not an openable path.
     }
   }
   return null;
@@ -405,7 +400,7 @@ function registerIpc(): void {
       title: "Open",
       defaultPath: session.lastFile ? dirname(session.lastFile) : undefined,
       filters: [
-        { name: "Markdown and Text", extensions: [...SHARED_OPENABLE_EXTENSIONS] },
+        { name: "Text Files", extensions: [...TEXT_EXTENSIONS] },
         { name: "All Files", extensions: ["*"] },
       ],
       properties: ["openFile", "multiSelections"],
@@ -418,10 +413,15 @@ function registerIpc(): void {
     const result = await dialog.showSaveDialog(mainWindow, {
       title: "Save As",
       defaultPath: join(defaultDir ?? app.getPath("documents"), defaultName),
-      filters: [
-        { name: "Markdown", extensions: ["md"] },
-        { name: "All Files", extensions: ["*"] },
-      ],
+      // Markdown documents keep the Markdown filter; plain documents save
+      // under the name they carry (a bare "LICENSE" must not grow an
+      // extension), so All Files is the only useful filter there.
+      filters: /\.(md|markdown)$/i.test(defaultName)
+        ? [
+            { name: "Markdown", extensions: ["md"] },
+            { name: "All Files", extensions: ["*"] },
+          ]
+        : [{ name: "All Files", extensions: ["*"] }],
     });
     return result.canceled || !result.filePath ? null : result.filePath;
   });
@@ -567,8 +567,8 @@ function registerIpc(): void {
       message: "Markdown Viewer",
       detail:
         `Version ${app.getVersion()}\n\n` +
-        "A simple markdown viewer.\n" +
-        "Opens .md files in a rendered preview (Ctrl+M toggles editing).\n" +
+        "A simple markdown and plain-text viewer.\n" +
+        "Opens markdown files as a rendered preview and any text file as plain text (Ctrl+M toggles editing).\n" +
         "Copyright © 2026 k0v3R (github.com/k0v3R)",
     };
     if (mainWindow) await dialog.showMessageBox(mainWindow, options);

@@ -21,7 +21,7 @@ CP1252_HIGH.forEach((code, index) => {
   }
 });
 
-function startsWith(buffer: Buffer, offset: number, bytes: readonly number[]): boolean {
+function startsWith(buffer: Uint8Array, offset: number, bytes: readonly number[]): boolean {
   for (let i = 0; i < bytes.length; i += 1) {
     if (buffer[offset + i] !== bytes[i]) return false;
   }
@@ -70,6 +70,22 @@ export function normalizeEol(text: string): string {
 
 export function applyEol(text: string, eol: EolKind): string {
   return eol === "crlf" ? text.replace(/\n/g, "\r\n") : text;
+}
+
+/**
+ * Heuristic text sniff over a file's head (git-style): a BOM always means
+ * text; otherwise any NUL byte means binary. High bytes stay legal — they are
+ * just cp1252 characters to the ANSI fallback.
+ */
+export function looksLikeText(head: Uint8Array): boolean {
+  if (
+    startsWith(head, 0, UTF8_BOM) ||
+    startsWith(head, 0, UTF16LE_BOM) ||
+    startsWith(head, 0, UTF16BE_BOM)
+  ) {
+    return true;
+  }
+  return !head.includes(0);
 }
 
 /** Decode raw file bytes the way classic Notepad does (BOM, UTF-8, ANSI fallback). */

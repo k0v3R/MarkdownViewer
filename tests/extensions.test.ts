@@ -1,20 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { isOpenablePath, OPENABLE_EXTENSIONS } from "../shared/extensions";
+import { isMarkdownPath, TEXT_EXTENSIONS } from "../shared/extensions";
 
-describe("openable extension allowlist", () => {
-  it("is one shared list of md/markdown/txt", () => {
-    expect(OPENABLE_EXTENSIONS).toEqual(["md", "markdown", "txt"]);
+describe("file-type policy", () => {
+  it("names the Open-dialog filter extensions", () => {
+    expect(TEXT_EXTENSIONS).toEqual(["md", "markdown", "txt", "log", "srt", "nfo"]);
   });
 
-  it("accepts the openable extensions case-insensitively", () => {
-    expect(isOpenablePath("notes.md")).toBe(true);
-    expect(isOpenablePath("C:\\docs\\NOTES.TXT")).toBe(true);
-    expect(isOpenablePath("README.markdown")).toBe(true);
+  it("previews markdown extensions (and pathless docs) as markdown", () => {
+    expect(isMarkdownPath("notes.md")).toBe(true);
+    expect(isMarkdownPath("C:\\docs\\NOTES.MARKDOWN")).toBe(true);
+    expect(isMarkdownPath(null)).toBe(true);
   });
 
-  it("rejects other extensions and extension-less names", () => {
-    expect(isOpenablePath("image.png")).toBe(false);
-    expect(isOpenablePath("script.ps1")).toBe(false);
-    expect(isOpenablePath("README")).toBe(false);
+  it("previews everything else as plain text", () => {
+    expect(isMarkdownPath("notes.txt")).toBe(false);
+    expect(isMarkdownPath("server.log")).toBe(false);
+    expect(isMarkdownPath("episode.SRT")).toBe(false);
+    expect(isMarkdownPath("release.nfo")).toBe(false);
+    expect(isMarkdownPath("README")).toBe(false);
+    expect(isMarkdownPath("image.png")).toBe(false);
   });
 });

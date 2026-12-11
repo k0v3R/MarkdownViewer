@@ -4,12 +4,14 @@
 
 # Markdown Viewer
 
-**A simple .md file viewer for Windows, in the style of the ZCode viewer.**
+**A simple markdown & plain-text viewer for Windows, in the style of the ZCode viewer.**
 
 Markdown Viewer renders `.md`/`.markdown` files exactly like the
 [ZCode](https://github.com/zai-org/ZCode) md viewer — same renderer, same
 plugins, same design tokens, pixel for pixel — inside a lightweight classic
-Notepad-style shell.
+Notepad-style shell. Any other text file — logs, subtitles, NFO art, files
+without an extension (`LICENSE`, `Dockerfile`) — opens as a monospaced
+plain-text view in the same ZCode code card; binaries are refused.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/k0v3R/MarkdownViewer)](https://github.com/k0v3R/MarkdownViewer/releases)
@@ -17,7 +19,7 @@ Notepad-style shell.
 [![Platform](https://img.shields.io/badge/platform-Windows-0078D4.svg)]()
 [![Electron](https://img.shields.io/badge/Electron-45-47848F.svg)](https://www.electronjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6.svg)]()
-[![Tests](https://img.shields.io/badge/tests-120%20passing-brightgreen.svg)]()
+[![Tests](https://img.shields.io/badge/tests-124%20passing-brightgreen.svg)]()
 
 <p>
   <picture>
@@ -33,22 +35,26 @@ Notepad-style shell.
 </div>
 
 Open a `.md` file → it renders in **Preview** mode, exactly like ZCode's
-viewer. Press **Ctrl+M** (or the Preview/Edit toggle) → plain-text editing in
-the classic Notepad tradition. Multiple documents live in tabs under a custom
-title bar.
+viewer. Open any text file (`.log`, `.srt`, extension-less `LICENSE`) → a
+monospaced text view with wrap and copy. Press **Ctrl+M** (or the
+Preview/Edit toggle) → plain-text editing in the classic Notepad tradition.
+Multiple documents live in tabs under a custom title bar.
 
 ## Download
 
 Grab the installer or the portable exe from
 [Releases](https://github.com/k0v3R/MarkdownViewer/releases): every `v*` tag is
 built automatically by CI for Windows x64. The installer registers the
-`.md`/`.markdown` file association.
+`.md`/`.markdown` file association; other text files open via drag & drop,
+the Open dialog or Explorer's "Open with".
 
 ## Features
 
 **Viewer**
 
-- **Preview by default** for `.md`/`.markdown` files; classic editing on toggle
+- **Preview by default** for `.md`/`.markdown` files; any other text file
+  (log, srt, nfo, txt, extension-less) opens as a monospaced plain-text view;
+  classic editing on toggle
 - **ZCode-identical rendering**: streamdown (static) + GFM, KaTeX math
   (`$...$` and `$$...$$`), Mermaid diagrams, Shiki `github-light`/`github-dark`
   code highlighting *without* line numbers, zai light/dark design tokens
@@ -82,7 +88,8 @@ built automatically by CI for Windows x64. The installer registers the
 - **Session memory**: window bounds, theme, word wrap, status bar, zoom, recent
   files (startup is always one empty document)
 - **Light / Dark / System** theme (zai palettes)
-- **Drag & drop** a `.md` file onto the window to open it
+- **Drag & drop** any text file onto the window to open it (binaries are
+  refused with a clear message)
 - **Single instance**: opening a file from Explorer routes into the running
   window
 - **Save conflicts**: disk `mtime`/`size` baseline; Overwrite / Reload / Cancel
@@ -110,7 +117,7 @@ More viewer shots — math, Mermaid and tables — are in the gallery above
 npm install          # deps (Node 26); approve the electron postinstall script
 npm run dev          # electron-vite dev
 npm run dev:renderer # renderer only in a plain browser (ZCode comparison)
-npm test             # vitest — 120 tests
+npm test             # vitest — 124 tests
 npm run typecheck    # tsc --noEmit
 ```
 

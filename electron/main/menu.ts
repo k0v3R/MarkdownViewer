@@ -162,8 +162,8 @@ export function buildApplicationMenu(deps: MenuDeps): Menu {
               message: "Markdown Viewer",
               detail:
                 `Version ${app.getVersion()}\n\n` +
-                "A simple markdown viewer.\n" +
-                "Opens .md files in a rendered preview (Ctrl+M toggles editing).\n" +
+                "A simple markdown and plain-text viewer.\n" +
+                "Opens markdown files as a rendered preview and any text file as plain text (Ctrl+M toggles editing).\n" +
                 "Copyright © 2026 k0v3R (github.com/k0v3R)",
             });
           },

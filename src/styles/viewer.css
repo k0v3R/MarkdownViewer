@@ -1085,3 +1085,16 @@
     animation: none;
   }
 }
+
+/* Plain-text document view (log/srt/nfo/LICENSE...): the ZCode code card
+   hosting a whole file. Only scoped additions here — the ported rules above
+   stay verbatim (ADR-0002). Word Wrap (the `.wrap` body class) applies to the
+   document <pre>; without it the 6px code-field bar scrolls horizontally. */
+.md-plaintext-doc .md-codeblock-body.wrap .md-code-fallback {
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+/* Match the editor's 4-column tabs for files, not the code fence's 2. */
+.md-plaintext-doc .md-codeblock-scroll {
+  tab-size: 4;
+}

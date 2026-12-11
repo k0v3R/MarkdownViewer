@@ -7,7 +7,7 @@ Three Electron processes with one strict rule: **the renderer never touches the 
 - **main** (`electron/main/`) — window creation, single-instance lock, the hidden native application menu (`menu.ts`; the right-click text menu is renderer-drawn in `src/shell/ContextMenu.tsx` so it shares the dropdown chrome), file IO over the shared codecs (`files.ts`), session store (`session.ts`), `mdimg://` protocol, all `ipcMain` handlers.
 - **preload** (`electron/preload/index.ts`) — `contextBridge` exposes `window.api` under `contextIsolation` + `sandbox: true`. The exposed object is annotated with `AppApi` in `shared/types.ts`, so drift between the two surfaces fails typecheck.
 - **renderer** (`src/`) — React app: document state machine in `App.tsx`, markdown viewer in `src/viewer/` (streamdown + Shiki + KaTeX + Mermaid, ZCode-identical styles — see [Viewer rendering](#viewer-rendering)), classic shell chrome in `src/shell/`.
-- **shared** (`shared/`) — types and pure logic used by all three sides: `types.ts`, `text.ts` (encodings/EOL codecs), `policy.ts` (conflict decisions), `extensions.ts` (one openable-extension allowlist), `images.ts` (image-extension allowlist for `mdimg://` and image saving).
+- **shared** (`shared/`) — types and pure logic used by all three sides: `types.ts`, `text.ts` (encodings/EOL codecs + the `looksLikeText` binary sniff), `policy.ts` (conflict decisions), `extensions.ts` (file-type policy: `TEXT_EXTENSIONS` for the Open-dialog filter, `isMarkdownPath` for the markdown-vs-plain preview decision), `images.ts` (image-extension allowlist for `mdimg://` and image saving).
 
 ## IPC contract
 
@@ -16,7 +16,7 @@ Invoke channels (`ipcMain.handle` ⇄ `window.api`):
 | Channels | Purpose |
 | --- | --- |
 | `session:get` / `session:patch` | read the Session / patch it through the `mergeSessionPatch` allowlist |
-| `file:read` / `file:write` / `file:stat` | encoding-aware IO; disk stat for conflict baselines |
+| `file:read` / `file:write` / `file:stat` | encoding-aware IO, content-gated: opening is decided by a text sniff of the file head, not by extension (binaries and folders are rejected with a clear error); disk stat for conflict baselines |
 | `dialog:open` / `dialog:save` | open (multi-select) and Save As dialogs |
 | `dialog:confirm-dirty` / `dialog:confirm-dirty-multiple` / `dialog:confirm-external` / `dialog:error` | save-changes and external-change prompts, error boxes |
 | `doc:dirty-count` / `doc:title` | dirty count for the window close flow; native title sync |
@@ -41,6 +41,7 @@ The preview is Streamdown with `mode="static"` and the cjk/math/mermaid plugins.
 
 - **`StreamdownComponents.tsx`** — element overrides: headings/paragraphs/blockquote/lists/hr, links (local files open in-app, `#anchors` scroll — headings first, then raw element ids, `mailto`/`tel` go to the OS, image links open the lightbox), tables (`MdTable`: csv/copy toolbar, virtual scrollbar, edge shadows, toasts), images (`MdImage`: thumbnail, gallery grouping/navigation, lightbox), and the `pre` dispatcher: fenced languages → `CodeBlock`, `mermaid` → `MermaidBlock`.
 - **`CodeBlock.tsx`** — Shiki `codeToTokens` (github-light/github-dark, `defaultColor: false`, LRU token cache with in-flight dedupe and plain-text fallback) and the ZCode header: language chip + wrap/copy.
+- **`PlainTextView.tsx`** — non-markdown documents (log/srt/nfo/extension-less): the whole file in one `<pre>` inside the ZCode code card (chip icon via the `fileIcons.ts` chain, copy action, Word-Wrap-driven `.wrap` body). Only scoped `.md-plaintext-doc` rules were appended to `viewer.css`; the ported ZCode rules stay verbatim (ADR-0002).
 - **`fileIcons.ts`** — ZCode's exact icon chain: code language → representative filename → stem/name map → extension map → `<name>.svg`; a missing SVG falls back to `document.svg`, and only a missing document icon to the inline gray outline. All 1146 material file icons are vendored in `src/assets/file-icons/` (Vite inlines most as data URIs).
 - **`scrollbarActivity.ts` + `viewer.css`** — ZCode's activity scrollbars: thumbs are transparent at rest and fade in on scroll or when the pointer nears the bar (30% foreground on thumb hover, 45% while dragging, 1s idle hide). Code fields use the diffs-style 6px hover-only bar instead; tables hide their native bar and drive a virtual one gated on overflow (`src/lib/tableScrollbar.ts`), sticky when the table exceeds 80% of the viewport. The plain-text editor (`src/editor/PlainTextEditor.tsx`) reuses the pane model: its textarea carries `md-scroll` and attaches `attachScrollbarActivity`, so edit mode draws the same activity bar as the preview.
 - **`Tooltip.tsx`** — portal-based ZCode tooltip that follows scroll/resize, flips to the other side near the preview-pane edges, and clamps horizontally; code cards are `overflow:hidden`, so CSS-only tooltips would be clipped.

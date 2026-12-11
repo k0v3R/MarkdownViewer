@@ -20,10 +20,11 @@ import { api } from "./lib/api";
 import { SAMPLE_MARKDOWN } from "./lib/sample";
 import { countWords, lineColAt } from "@shared/text";
 import { resolveOpenConflict, resolveSaveConflict } from "@shared/policy";
-import { isOpenablePath } from "@shared/extensions";
+import { isMarkdownPath } from "@shared/extensions";
 import { findNextMatch, formatDateTime, replaceAllMatches, type FindOptions } from "./lib/find";
 import { nextUntitledName } from "./lib/untitled";
 import { MarkdownView } from "./viewer/MarkdownView";
+import { PlainTextView } from "./viewer/PlainTextView";
 import { ToastHost } from "./viewer/ToastHost";
 import type { ViewerActions } from "./viewer/StreamdownComponents";
 import { PlainTextEditor, insertAtCaret } from "./editor/PlainTextEditor";
@@ -102,7 +103,7 @@ function dirName(path: string): string | null {
 }
 
 function ensureMarkdownExtension(path: string): string {
-  return /\.(md|markdown|txt)$/i.test(path) ? path : `${path}.md`;
+  return /\.(md|markdown)$/i.test(path) ? path : `${path}.md`;
 }
 
 /** The buffer fields a loaded file writes into a Doc (load/blank-tab/new-tab). */
@@ -153,11 +154,15 @@ const DocPane = memo(function DocPane({
   return (
     <div className="doc-pane" style={{ display: active ? "flex" : "none" }}>
       {doc.mode === "view" ? (
-        <MarkdownView
-          text={doc.text}
-          currentDir={doc.path ? dirName(doc.path) : null}
-          viewerActions={viewerActions}
-        />
+        isMarkdownPath(doc.path) ? (
+          <MarkdownView
+            text={doc.text}
+            currentDir={doc.path ? dirName(doc.path) : null}
+            viewerActions={viewerActions}
+          />
+        ) : (
+          <PlainTextView text={doc.text} fileName={doc.name} wrap={wordWrap} />
+        )
       ) : (
         <PlainTextEditor
           ref={(element) => onEditorRef(doc.id, element)}
@@ -372,7 +377,12 @@ export default function App(): ReactNode {
         current.path ? dirName(current.path) : null,
       );
       if (!suggestedPath) return false;
-      return writeDoc(id, ensureMarkdownExtension(suggestedPath));
+      // Markdown documents always carry an md extension; plain documents
+      // (LICENSE, notes.log) save under exactly the name the user picked.
+      return writeDoc(
+        id,
+        isMarkdownPath(current.path) ? ensureMarkdownExtension(suggestedPath) : suggestedPath,
+      );
     },
     [writeDoc],
   );
@@ -745,8 +755,8 @@ export default function App(): ReactNode {
   const viewerActions = useMemo<ViewerActions>(
     () => ({
       openLocalPath: (path: string) => {
-        if (isOpenablePath(path)) void readFileIntoTab(path);
-        else void showError("Cannot open file", `Unsupported file type:\n${path}`);
+        // Content-gated: main rejects binaries and folders with a clear error.
+        void readFileIntoTab(path);
       },
     }),
     [readFileIntoTab, showError],
@@ -906,10 +916,11 @@ export default function App(): ReactNode {
       if (!api) return;
       for (const file of Array.from(event.dataTransfer.files)) {
         const path = api.pathForFile(file);
-        if (!path || !isOpenablePath(path)) {
-          void showError("Cannot open file", `Unsupported file type:\n${path || file.name}`);
+        if (!path) {
+          void showError("Cannot open file", `Unsupported file type:\n${file.name}`);
           continue;
         }
+        // Content-gated: main rejects binaries and folders with a clear error.
         void readFileIntoTab(path);
       }
     },
@@ -1024,7 +1035,7 @@ export default function App(): ReactNode {
             onReplaceAll={replaceAll}
           />
         ) : null}
-        {dragOver ? <div className="drop-overlay">Drop a Markdown file to open</div> : null}
+        {dragOver ? <div className="drop-overlay">Drop a text file to open</div> : null}
       </div>
       <StatusBar
         visible={statusBarVisible}

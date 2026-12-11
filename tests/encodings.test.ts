@@ -6,6 +6,7 @@ import {
   detectEol,
   encodeBytes,
   lineColAt,
+  looksLikeText,
   normalizeEol,
 } from "@shared/text";
 
@@ -80,6 +81,26 @@ describe("EOL handling", () => {
   it("applies CRLF on save", () => {
     expect(applyEol("a\nb", "crlf")).toBe("a\r\nb");
     expect(applyEol("a\nb", "lf")).toBe("a\nb");
+  });
+});
+
+describe("looksLikeText", () => {
+  it("accepts ASCII, empty heads and high (cp1252) bytes", () => {
+    expect(looksLikeText(Buffer.from("plain text\n", "utf8"))).toBe(true);
+    expect(looksLikeText(Buffer.alloc(0))).toBe(true);
+    expect(looksLikeText(Buffer.from([0x93, 0x9c, 0x41]))).toBe(true);
+  });
+
+  it("accepts BOMs", () => {
+    expect(looksLikeText(Buffer.from([0xef, 0xbb, 0xbf]))).toBe(true);
+    expect(looksLikeText(Buffer.from([0xff, 0xfe]))).toBe(true);
+    expect(looksLikeText(Buffer.from([0xfe, 0xff]))).toBe(true);
+  });
+
+  it("rejects NUL bytes", () => {
+    // "MZ\x00\x01" - the start of a Windows PE binary.
+    expect(looksLikeText(Buffer.from([0x4d, 0x5a, 0x00, 0x01]))).toBe(false);
+    expect(looksLikeText(Buffer.from("text\0more", "utf8"))).toBe(false);
   });
 });
 
