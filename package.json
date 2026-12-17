@@ -22,17 +22,10 @@
     "dist:portable": "npm run icons && electron-vite build && electron-builder --win portable --x64",
     "dist:installer": "npm run icons && electron-vite build && electron-builder --win nsis --x64"
   },
-  "dependencies": {
+  "devDependencies": {
     "@streamdown/cjk": "^1.0.5",
     "@streamdown/math": "^1.0.4",
     "@streamdown/mermaid": "^1.0.4",
-    "katex": "^0.16.47",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "shiki": "^4.6.0",
-    "streamdown": "^2.8.0"
-  },
-  "devDependencies": {
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
@@ -40,6 +33,11 @@
     "electron": "^45.4.1",
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
+    "katex": "^0.16.47",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "shiki": "^4.6.0",
+    "streamdown": "^2.8.0",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
     "vitest": "^5.1.1"

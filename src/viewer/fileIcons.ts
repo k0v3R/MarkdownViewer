@@ -3,19 +3,190 @@
  * language → default filename → extension → Material icon SVG. A missing SVG
  * falls back to `document.svg` (ZCode's <img onError> handler), and only a
  * missing `document.svg` reaches the inline gray outline.
+ *
+ * The vendored directory holds 1146 icons, but only the names reachable
+ * through this module's maps are bundled — every value of LANG_FILE,
+ * FILE_NAME_ICON and EXT_ICON below, plus common bare language names
+ * resolved by the `EXT_ICON[ext] ?? ext` tail (cpp, ruby, powershell, …).
+ * The remaining SVGs stay in src/assets/file-icons/ untouched; they simply
+ * are not inlined into the renderer bundle (~820 KB saved).
  */
 
-const iconUrls = import.meta.glob("../assets/file-icons/*.svg", {
-  query: "?url",
-  import: "default",
-  eager: true,
-}) as Record<string, string>;
+import audioIconUrl from "../assets/file-icons/audio.svg?url";
+import babelIconUrl from "../assets/file-icons/babel.svg?url";
+import applescriptIconUrl from "../assets/file-icons/applescript.svg?url";
+import assemblyIconUrl from "../assets/file-icons/assembly.svg?url";
+import cIconUrl from "../assets/file-icons/c.svg?url";
+import clojureIconUrl from "../assets/file-icons/clojure.svg?url";
+import cobolIconUrl from "../assets/file-icons/cobol.svg?url";
+import consoleIconUrl from "../assets/file-icons/console.svg?url";
+import cppIconUrl from "../assets/file-icons/cpp.svg?url";
+import crystalIconUrl from "../assets/file-icons/crystal.svg?url";
+import cssIconUrl from "../assets/file-icons/css.svg?url";
+import csharpIconUrl from "../assets/file-icons/csharp.svg?url";
+import cudaIconUrl from "../assets/file-icons/cuda.svg?url";
+import dIconUrl from "../assets/file-icons/d.svg?url";
+import dartIconUrl from "../assets/file-icons/dart.svg?url";
+import databaseIconUrl from "../assets/file-icons/database.svg?url";
+import diffIconUrl from "../assets/file-icons/diff.svg?url";
+import dllIconUrl from "../assets/file-icons/dll.svg?url";
+import dockerIconUrl from "../assets/file-icons/docker.svg?url";
+import documentIconUrl from "../assets/file-icons/document.svg?url";
+import editorconfigIconUrl from "../assets/file-icons/editorconfig.svg?url";
+import elixirIconUrl from "../assets/file-icons/elixir.svg?url";
+import elmIconUrl from "../assets/file-icons/elm.svg?url";
+import erlangIconUrl from "../assets/file-icons/erlang.svg?url";
+import eslintIconUrl from "../assets/file-icons/eslint.svg?url";
+import exeIconUrl from "../assets/file-icons/exe.svg?url";
+import fsharpIconUrl from "../assets/file-icons/fsharp.svg?url";
+import gemfileIconUrl from "../assets/file-icons/gemfile.svg?url";
+import gitIconUrl from "../assets/file-icons/git.svg?url";
+import goIconUrl from "../assets/file-icons/go.svg?url";
+import graphqlIconUrl from "../assets/file-icons/graphql.svg?url";
+import groovyIconUrl from "../assets/file-icons/groovy.svg?url";
+import haskellIconUrl from "../assets/file-icons/haskell.svg?url";
+import htmlIconUrl from "../assets/file-icons/html.svg?url";
+import imageIconUrl from "../assets/file-icons/image.svg?url";
+import javaIconUrl from "../assets/file-icons/java.svg?url";
+import javascriptIconUrl from "../assets/file-icons/javascript.svg?url";
+import jestIconUrl from "../assets/file-icons/jest.svg?url";
+import jsonIconUrl from "../assets/file-icons/json.svg?url";
+import juliaIconUrl from "../assets/file-icons/julia.svg?url";
+import kotlinIconUrl from "../assets/file-icons/kotlin.svg?url";
+import lockIconUrl from "../assets/file-icons/lock.svg?url";
+import luaIconUrl from "../assets/file-icons/lua.svg?url";
+import makefileIconUrl from "../assets/file-icons/makefile.svg?url";
+import markdownIconUrl from "../assets/file-icons/markdown.svg?url";
+import matlabIconUrl from "../assets/file-icons/matlab.svg?url";
+import nimIconUrl from "../assets/file-icons/nim.svg?url";
+import nodejsAltIconUrl from "../assets/file-icons/nodejs_alt.svg?url";
+import npmIconUrl from "../assets/file-icons/npm.svg?url";
+import ocamlIconUrl from "../assets/file-icons/ocaml.svg?url";
+import pascalIconUrl from "../assets/file-icons/pascal.svg?url";
+import pdfIconUrl from "../assets/file-icons/pdf.svg?url";
+import perlIconUrl from "../assets/file-icons/perl.svg?url";
+import phpIconUrl from "../assets/file-icons/php.svg?url";
+import powershellIconUrl from "../assets/file-icons/powershell.svg?url";
+import powerpointIconUrl from "../assets/file-icons/powerpoint.svg?url";
+import prettierIconUrl from "../assets/file-icons/prettier.svg?url";
+import prologIconUrl from "../assets/file-icons/prolog.svg?url";
+import pythonIconUrl from "../assets/file-icons/python.svg?url";
+import rIconUrl from "../assets/file-icons/r.svg?url";
+import reactIconUrl from "../assets/file-icons/react.svg?url";
+import reactTsIconUrl from "../assets/file-icons/react_ts.svg?url";
+import readmeIconUrl from "../assets/file-icons/readme.svg?url";
+import rubyIconUrl from "../assets/file-icons/ruby.svg?url";
+import rustIconUrl from "../assets/file-icons/rust.svg?url";
+import scalaIconUrl from "../assets/file-icons/scala.svg?url";
+import settingsIconUrl from "../assets/file-icons/settings.svg?url";
+import snapcraftIconUrl from "../assets/file-icons/snapcraft.svg?url";
+import solidityIconUrl from "../assets/file-icons/solidity.svg?url";
+import storybookIconUrl from "../assets/file-icons/storybook.svg?url";
+import svgIconUrl from "../assets/file-icons/svg.svg?url";
+import svelteIconUrl from "../assets/file-icons/svelte.svg?url";
+import swiftIconUrl from "../assets/file-icons/swift.svg?url";
+import tableIconUrl from "../assets/file-icons/table.svg?url";
+import tomlIconUrl from "../assets/file-icons/toml.svg?url";
+import tsconfigIconUrl from "../assets/file-icons/tsconfig.svg?url";
+import typescriptIconUrl from "../assets/file-icons/typescript.svg?url";
+import verilogIconUrl from "../assets/file-icons/verilog.svg?url";
+import videoIconUrl from "../assets/file-icons/video.svg?url";
+import vueIconUrl from "../assets/file-icons/vue.svg?url";
+import vitestIconUrl from "../assets/file-icons/vitest.svg?url";
+import wordIconUrl from "../assets/file-icons/word.svg?url";
+import xmlIconUrl from "../assets/file-icons/xml.svg?url";
+import yamlIconUrl from "../assets/file-icons/yaml.svg?url";
+import yarnIconUrl from "../assets/file-icons/yarn.svg?url";
+import zigIconUrl from "../assets/file-icons/zig.svg?url";
 
-const ICON_URL: Record<string, string> = {};
-for (const [path, url] of Object.entries(iconUrls)) {
-  const name = path.slice(path.lastIndexOf("/") + 1, -4);
-  ICON_URL[name] = url;
-}
+const ICON_URL: Record<string, string> = {
+  applescript: applescriptIconUrl,
+  assembly: assemblyIconUrl,
+  audio: audioIconUrl,
+  babel: babelIconUrl,
+  c: cIconUrl,
+  clojure: clojureIconUrl,
+  cobol: cobolIconUrl,
+  console: consoleIconUrl,
+  cpp: cppIconUrl,
+  crystal: crystalIconUrl,
+  css: cssIconUrl,
+  csharp: csharpIconUrl,
+  cuda: cudaIconUrl,
+  d: dIconUrl,
+  dart: dartIconUrl,
+  database: databaseIconUrl,
+  diff: diffIconUrl,
+  dll: dllIconUrl,
+  docker: dockerIconUrl,
+  document: documentIconUrl,
+  editorconfig: editorconfigIconUrl,
+  elixir: elixirIconUrl,
+  elm: elmIconUrl,
+  erlang: erlangIconUrl,
+  eslint: eslintIconUrl,
+  exe: exeIconUrl,
+  fsharp: fsharpIconUrl,
+  gemfile: gemfileIconUrl,
+  git: gitIconUrl,
+  go: goIconUrl,
+  graphql: graphqlIconUrl,
+  groovy: groovyIconUrl,
+  haskell: haskellIconUrl,
+  html: htmlIconUrl,
+  image: imageIconUrl,
+  java: javaIconUrl,
+  javascript: javascriptIconUrl,
+  jest: jestIconUrl,
+  json: jsonIconUrl,
+  julia: juliaIconUrl,
+  kotlin: kotlinIconUrl,
+  lock: lockIconUrl,
+  lua: luaIconUrl,
+  makefile: makefileIconUrl,
+  markdown: markdownIconUrl,
+  matlab: matlabIconUrl,
+  nim: nimIconUrl,
+  nodejs_alt: nodejsAltIconUrl,
+  npm: npmIconUrl,
+  ocaml: ocamlIconUrl,
+  pascal: pascalIconUrl,
+  pdf: pdfIconUrl,
+  perl: perlIconUrl,
+  php: phpIconUrl,
+  powershell: powershellIconUrl,
+  powerpoint: powerpointIconUrl,
+  prettier: prettierIconUrl,
+  prolog: prologIconUrl,
+  python: pythonIconUrl,
+  r: rIconUrl,
+  react: reactIconUrl,
+  react_ts: reactTsIconUrl,
+  readme: readmeIconUrl,
+  ruby: rubyIconUrl,
+  rust: rustIconUrl,
+  scala: scalaIconUrl,
+  settings: settingsIconUrl,
+  snapcraft: snapcraftIconUrl,
+  solidity: solidityIconUrl,
+  storybook: storybookIconUrl,
+  svg: svgIconUrl,
+  svelte: svelteIconUrl,
+  swift: swiftIconUrl,
+  table: tableIconUrl,
+  toml: tomlIconUrl,
+  tsconfig: tsconfigIconUrl,
+  typescript: typescriptIconUrl,
+  verilog: verilogIconUrl,
+  video: videoIconUrl,
+  vue: vueIconUrl,
+  vitest: vitestIconUrl,
+  word: wordIconUrl,
+  xml: xmlIconUrl,
+  yaml: yamlIconUrl,
+  yarn: yarnIconUrl,
+  zig: zigIconUrl,
+};
 
 /** ZCode's inline fallback: gray outline document (stroke #94A3B8, 1.2px). */
 const FILE_ICON_FALLBACK =

@@ -7,7 +7,14 @@ directories:
 files:
   - out/**
   - package.json
+# Renderer deps are fully bundled by electron-vite into out/ and all
+# dependencies are devDependencies, so the production node_modules closure
+# stays out of the asar (was ~154 MB dead weight).
 asar: true
+# UI ships English-only: drop the other 54 Chromium locale .pak files.
+electronLanguages:
+  - en-US
+compression: maximum
 win:
   icon: build/icon.ico
   target:
