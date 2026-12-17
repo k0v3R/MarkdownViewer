@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import type { AppSession, ThemeSetting } from "@shared/types";
+import { sameWindowsPath } from "@shared/paths";
 
 const ZOOM_MIN = 0.5;
 const ZOOM_MAX = 3;
@@ -57,12 +58,16 @@ export function mergeSession(stored: unknown): AppSession {
     session.lastFile = (raw.lastFile as string | null) ?? null;
   }
   if (Array.isArray(raw.recentFiles)) {
-    // Strings only, deduped (first occurrence wins = newest), capped.
-    const seen = new Set<string>();
+    // Strings only, deduped (first occurrence wins = newest), capped. Dedupe
+    // on Windows path identity while keeping the original spelling for
+    // display: NTFS is case-insensitive and accepts both separators.
+    const entries: string[] = [];
     for (const entry of raw.recentFiles) {
-      if (typeof entry === "string" && entry.length > 0) seen.add(entry);
+      if (typeof entry !== "string" || entry.length === 0) continue;
+      if (entries.some((kept) => sameWindowsPath(kept, entry))) continue;
+      entries.push(entry);
     }
-    session.recentFiles = [...seen].slice(0, RECENT_FILES_MAX);
+    session.recentFiles = entries.slice(0, RECENT_FILES_MAX);
   }
   return session;
 }

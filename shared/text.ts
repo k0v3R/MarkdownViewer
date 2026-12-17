@@ -16,7 +16,10 @@ const CP1252_HIGH: (number | undefined)[] = [
 ];
 const CP1252_REVERSE = new Map<number, number>();
 CP1252_HIGH.forEach((code, index) => {
-  if (code !== undefined && !(code >= 0x80 && code <= 0x9f)) {
+  if (code !== undefined) {
+    // Includes the five undefined cp1252 positions (0x81, 0x8D, 0x8F, 0x90,
+    // 0x9D): decode keeps them as their own code points, so encode must map
+    // them back to the same bytes instead of corrupting the file with "?".
     CP1252_REVERSE.set(code, 0x80 + index);
   }
 });
@@ -38,7 +41,11 @@ export function decodeStrictUtf8(buffer: Buffer): string | null {
 }
 
 function decodeUtf16(buffer: Buffer, littleEndian: boolean): string {
-  const swapped = littleEndian ? buffer : Buffer.from(buffer);
+  // A truncated (odd-length) body must not throw: swap16 requires a whole
+  // number of code units, so drop the dangling byte — matching how the LE
+  // path already tolerates odd length.
+  const usable = buffer.length - (buffer.length % 2);
+  const swapped = littleEndian ? buffer.subarray(0, usable) : Buffer.from(buffer.subarray(0, usable));
   if (!littleEndian) swapped.swap16();
   return swapped.toString("utf16le");
 }

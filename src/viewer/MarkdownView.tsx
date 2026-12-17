@@ -46,6 +46,17 @@ export const MarkdownView = memo(function MarkdownView({
     const root = scrollRef.current;
     return root ? attachScrollbarActivity(root) : undefined;
   }, []);
+  // Panes stay mounted across tab switches (only display toggles), so a
+  // reopen/reload patches `text` in place on the live preview. The stale
+  // scroll offset must not survive a content swap: a fresh open starts at
+  // the top, like a newly mounted pane would.
+  const lastTextRef = useRef(text);
+  useEffect(() => {
+    if (lastTextRef.current === text) return;
+    lastTextRef.current = text;
+    const root = scrollRef.current;
+    if (root) root.scrollTop = 0;
+  }, [text]);
   const actions = useMemo<ViewerActions>(
     () => ({ ...viewerActions, slugRegistry }),
     [viewerActions, slugRegistry],

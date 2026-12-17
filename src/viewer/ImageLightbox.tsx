@@ -125,6 +125,22 @@ export function ImageLightbox({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [go, onClose]);
 
+  // Ctrl+wheel zooms the image while the modal is open. Without this the
+  // gesture falls through to the document pane's window-level wheel handler
+  // and rescales the hidden pane behind the overlay (and persists it).
+  useEffect(() => {
+    const node = dialogRef.current;
+    if (!node) return;
+    const onWheel = (event: WheelEvent): void => {
+      if (!event.ctrlKey) return;
+      event.preventDefault();
+      if (event.deltaY < 0) pan.zoomIn();
+      else if (event.deltaY > 0) pan.zoomOut();
+    };
+    node.addEventListener("wheel", onWheel, { passive: false });
+    return () => node.removeEventListener("wheel", onWheel);
+  }, [pan.zoomIn, pan.zoomOut]);
+
   const download = useCallback((): void => {
     if (!image) return;
     const name = imageDownloadName(image.alt, image.src, index);

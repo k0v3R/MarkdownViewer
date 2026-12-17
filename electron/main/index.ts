@@ -1,5 +1,6 @@
-import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { basename, dirname, extname, join } from "node:path";
+import { existsSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { basename, dirname, extname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import {
   app,
@@ -10,11 +11,13 @@ import {
   nativeTheme,
   net,
   protocol,
+  screen,
   shell,
 } from "electron";
 import type { AppEvent, FileStatResult, AppSession, SaveOptions } from "@shared/types";
 import { TEXT_EXTENSIONS } from "@shared/extensions";
 import { hasImageExtension } from "@shared/images";
+import { sameWindowsPath } from "@shared/paths";
 import { isProbablyTextFileSync, readTextFileSync, writeTextFileSync } from "./files";
 import {
   loadSessionSync,
@@ -35,30 +38,58 @@ interface ImageBytes {
   extension: string;
 }
 
+/** Drive-absolute ("C:\...") or UNC ("\\server\share\...") image paths. */
+function isAbsoluteImagePath(path: string): boolean {
+  return /^(?:[A-Za-z]:[\\/]|\\\\[^\\/])/.test(path);
+}
+
+/**
+ * URL parsing collapses the leading double backslash of a UNC path to one
+ * ("/server/share/x.png"); restore it and unify separators. Drive paths pass
+ * through with their separators as-is.
+ */
+function normalizeImagePath(decoded: string): string {
+  const unified = decoded.replace(/\//g, "\\");
+  if (/^[A-Za-z]:/.test(unified) || unified.startsWith("\\\\")) return unified;
+  if (/^\\/.test(unified)) return `\\${unified}`;
+  return decoded;
+}
+
 /** Read the bytes behind an image URL the viewer can display. */
 async function readImageBytes(source: string): Promise<ImageBytes> {
   const pseudo = /^md(img|file):\/\/local\/(.+)$/i.exec(source);
   if (pseudo) {
     let path: string;
     try {
-      path = decodeURIComponent(pseudo[2]);
+      path = normalizeImagePath(decodeURIComponent(pseudo[2]));
     } catch {
       throw new Error("Invalid image path");
     }
-    if (!/^[A-Za-z]:[\\/]/.test(path) || !hasImageExtension(path)) {
+    if (!isAbsoluteImagePath(path) || !hasImageExtension(path)) {
       throw new Error("Unsupported image path");
     }
     if (!existsSync(path) || !statSync(path).isFile()) throw new Error("Image not found");
+    // The size cap applies here too: a crafted document can point at a huge
+    // file, and reading it would block the main process on IPC.
+    if (statSync(path).size > MAX_IMAGE_BYTES) throw new Error("Image is too large");
     const bytes = readFileSync(path);
+    if (bytes.byteLength > MAX_IMAGE_BYTES) throw new Error("Image is too large");
     return { bytes, extension: extname(path) };
   }
 
   const dataUrl = /^data:([^;,]+)?(;base64)?,(.*)$/is.exec(source);
   if (dataUrl) {
     if (!dataUrl[1]?.startsWith("image/")) throw new Error("Unsupported data URL");
+    const payload = dataUrl[3] ?? "";
+    // Base64 inflates by 4/3, so length * 3/4 bounds the decoded size — check
+    // before decoding, which itself would allocate for the whole payload.
+    if (dataUrl[2] && (payload.length * 3) / 4 > MAX_IMAGE_BYTES) {
+      throw new Error("Image is too large");
+    }
     const bytes = dataUrl[2]
-      ? Buffer.from(dataUrl[3] ?? "", "base64")
-      : Buffer.from(decodeURIComponent(dataUrl[3] ?? ""), "utf8");
+      ? Buffer.from(payload, "base64")
+      : Buffer.from(decodeURIComponent(payload), "utf8");
+    if (bytes.byteLength > MAX_IMAGE_BYTES) throw new Error("Image is too large");
     return { bytes, extension: "" };
   }
 
@@ -130,7 +161,40 @@ function applyTheme(): void {
 }
 
 function clampZoom(factor: number): number {
-  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, factor));
+  // NaN would persist as null into session.json; rounding kills the drift
+  // accumulated by repeated ×1.2 / ÷1.2 stepping.
+  if (!Number.isFinite(factor)) return 1;
+  const clamped = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, factor));
+  return Math.round(clamped * 1000) / 1000;
+}
+
+/**
+ * Saved window bounds may point at a monitor that is no longer connected;
+ * intersect them with the current displays and fall back to a centered
+ * window on the primary display instead of opening off-screen.
+ */
+function resolveWindowBounds(): Electron.Rectangle {
+  const saved = session.window;
+  if (!saved) return { width: 1100, height: 760, x: 0, y: 0 };
+  const onScreen = screen.getAllDisplays().some((display) => {
+    const area = display.workArea;
+    return (
+      saved.x + saved.width > area.x &&
+      saved.x < area.x + area.width &&
+      saved.y + saved.height > area.y &&
+      saved.y < area.y + area.height
+    );
+  });
+  if (onScreen) return saved;
+  const area = screen.getPrimaryDisplay().workArea;
+  const width = Math.min(saved.width, area.width);
+  const height = Math.min(saved.height, area.height);
+  return {
+    width,
+    height,
+    x: area.x + Math.floor((area.width - width) / 2),
+    y: area.y + Math.floor((area.height - height) / 2),
+  };
 }
 
 function setZoom(factor: number, broadcastChange: boolean): void {
@@ -144,16 +208,19 @@ function setZoom(factor: number, broadcastChange: boolean): void {
 }
 
 function extractArgvPath(argv: string[]): string | null {
-  // Packaged: argv = [exe, file]; dev: argv = [electron, projectDir, file?]
-  const candidates = isDev ? argv.slice(2) : argv.slice(1);
+  // Packaged: argv = [exe, file]; dev: argv = [electron, projectDir, file?];
+  // bare `electron out/main/index.js file.md` (no dev server): the entry
+  // script itself is argv[1] and must not be opened as a document.
+  const candidates = isDev || !app.isPackaged ? argv.slice(2) : argv.slice(1);
   for (const arg of candidates) {
     if (arg.startsWith("-")) continue;
     try {
       // A directory is not a file to open.
       if (!statSync(arg).isFile()) continue;
       // Any file whose bytes look like text - extension or its absence
-      // (LICENSE) does not matter; binary installs stay closed.
-      if (isProbablyTextFileSync(arg)) return arg;
+      // (LICENSE) does not matter; binary installs stay closed. Resolve so
+      // cwd-relative arguments survive a restart from another directory.
+      if (isProbablyTextFileSync(arg)) return resolve(arg);
     } catch {
       // Missing or inaccessible - not an openable path.
     }
@@ -162,6 +229,10 @@ function extractArgvPath(argv: string[]): string | null {
 }
 
 function openPathInWindow(path: string): void {
+  // Argv / second-instance / Open-Recent paths enter the MRU only if the file
+  // is actually there: a failed open must not leave a dead entry in front of
+  // the list (docs/architecture.md: recent list tracks successful opens).
+  if (!existsSync(path)) return;
   broadcast("app:open-path", { path });
   session.lastFile = path;
   pushRecentFile(path);
@@ -170,7 +241,10 @@ function openPathInWindow(path: string): void {
 
 /** MRU update: move `path` to the front, dedupe, cap at 10, rebuild the menu. */
 function pushRecentFile(path: string): void {
-  const next = [path, ...session.recentFiles.filter((p) => p !== path)].slice(0, RECENT_FILES_MAX);
+  const next = [path, ...session.recentFiles.filter((p) => !sameWindowsPath(p, path))].slice(
+    0,
+    RECENT_FILES_MAX,
+  );
   if (next.join("\n") === session.recentFiles.join("\n")) return;
   session.recentFiles = next;
   // Menu items are immutable once built - rebuild so Open Recent reflects the list.
@@ -188,7 +262,7 @@ function clearRecentFiles(): void {
 }
 
 function createWindow(): void {
-  const bounds = session.window ?? { width: 1100, height: 760, x: 0, y: 0 };
+  const bounds = resolveWindowBounds();
   const devIconPath = join(app.getAppPath(), "build", "icon.ico");
   mainWindow = new BrowserWindow({
     width: bounds.width,
@@ -239,8 +313,12 @@ function createWindow(): void {
 
   // Save-changes prompt for all dirty documents, resolved by the renderer.
   mainWindow.on("close", (event) => {
-    if (forceClose || dirtyCount === 0 || !mainWindow || closePromptOpen) return;
+    if (forceClose || dirtyCount === 0 || !mainWindow) return;
+    // The prompt is async: until it appears (and while it is open) every other
+    // close request must be held too, or a second click on the title bar X
+    // would destroy the window and the dirty documents with it.
     event.preventDefault();
+    if (closePromptOpen) return;
     closePromptOpen = true;
     dialog
       .showMessageBox(mainWindow, {
@@ -283,11 +361,19 @@ function createWindow(): void {
   // The text context menu is drawn in the renderer (ContextMenu.tsx) with the
   // title-bar dropdown chrome; no native popup here.
 
-  if (isDev && process.env.ELECTRON_RENDERER_URL) {
-    mainWindow.loadURL(process.env.ELECTRON_RENDERER_URL);
-  } else {
-    mainWindow.loadFile(join(__dirname, "../renderer/index.html"));
-  }
+  const load =
+    isDev && process.env.ELECTRON_RENDERER_URL
+      ? mainWindow.loadURL(process.env.ELECTRON_RENDERER_URL)
+      : mainWindow.loadFile(join(__dirname, "../renderer/index.html"));
+  // ready-to-show never fires for a failed load; without this catch the
+  // window stays invisible forever with only an unhandled-rejection warning.
+  load.catch((error: unknown) => {
+    dialog.showErrorBox(
+      "Markdown Viewer",
+      `Failed to load the application UI:\n${error instanceof Error ? error.message : String(error)}`,
+    );
+    app.quit();
+  });
 }
 
 /** Serve images next to markdown files through mdimg://local/<encoded path>. */
@@ -295,8 +381,8 @@ function registerImageProtocol(): void {
   protocol.handle("mdimg", (request) => {
     try {
       const url = new URL(request.url);
-      const rawPath = decodeURIComponent(url.pathname.replace(/^\//, ""));
-      if (!/^[A-Za-z]:[\\/]/.test(rawPath)) {
+      const rawPath = normalizeImagePath(decodeURIComponent(url.pathname.replace(/^\//, "")));
+      if (!isAbsoluteImagePath(rawPath)) {
         return new Response("Bad path", { status: 400 });
       }
       if (!hasImageExtension(rawPath) || !existsSync(rawPath) || !statSync(rawPath).isFile()) {
@@ -530,7 +616,20 @@ function registerIpc(): void {
           ? await dialog.showSaveDialog(mainWindow, options)
           : await dialog.showSaveDialog(options);
         if (result.canceled || !result.filePath) return { ok: false, canceled: true };
-        writeFileSync(result.filePath, image.bytes);
+        // Same atomic replace as document saves: a crash mid-write must not
+        // leave a corrupt image under the chosen name.
+        const tmp = `${result.filePath}.${randomUUID().slice(0, 8)}.tmp`;
+        try {
+          writeFileSync(tmp, image.bytes);
+          renameSync(tmp, result.filePath);
+        } catch (error) {
+          try {
+            unlinkSync(tmp);
+          } catch {
+            // The temp file may not exist; nothing to clean up.
+          }
+          throw error;
+        }
         return { ok: true, path: result.filePath };
       } catch (error) {
         return {

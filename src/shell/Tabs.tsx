@@ -98,16 +98,22 @@ export function Tabs({ tabs, activeId, onSelect, onClose, onReorder, onNewTab }:
   }, [sync]);
 
   // Tab list changes (open, close, rename, dirty) resize the content without
-  // resizing the scroller, so re-sync whenever a new tab list arrives.
+  // resizing the scroller, so re-sync when the list actually changes. The
+  // `tabs` prop is a fresh array on every parent render (docs patch on every
+  // keystroke), so gate both effects on a content signature — otherwise every
+  // input event would force a layout read for a no-op sync.
+  const tabsKey = tabs
+    .map((tab) => `${tab.id}\u0000${tab.name}\u0000${tab.dirty ? "1" : "0"}`)
+    .join("\u0001");
   useEffect(() => {
     sync();
-  }, [tabs]);
+  }, [tabsKey, sync]);
 
   // Keep the active tab on screen: selecting, closing, reordering or opening
   // can leave it fully or partly outside the scroll viewport.
   useEffect(() => {
     activeTabRef.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [activeId, tabs]);
+  }, [activeId, tabsKey]);
 
   return (
     <div className="tabs-bar">

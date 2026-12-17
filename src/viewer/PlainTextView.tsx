@@ -40,6 +40,15 @@ export const PlainTextView = memo(function PlainTextView({
     const root = scrollRef.current;
     return root ? attachScrollbarActivity(root) : undefined;
   }, []);
+  // Same as MarkdownView: panes stay mounted across tab switches, so a
+  // reopen/reload patches the text in place and must reset the stale offset.
+  const lastTextRef = useRef(text);
+  useEffect(() => {
+    if (lastTextRef.current === text) return;
+    lastTextRef.current = text;
+    const root = scrollRef.current;
+    if (root) root.scrollTop = 0;
+  }, [text]);
   const [copied, setCopied] = useState(false);
   const copyTimer = useRef<number | undefined>(undefined);
   useEffect(

@@ -156,9 +156,14 @@ export function attachScrollbarActivity(root: HTMLElement): () => void {
       );
       const thumbOffset =
         total > track ? (offset / (total - track)) * (track - thumb) : 0;
+      // Pointer coordinates arrive in viewport units while the thumb geometry
+      // is in layout units; CSS zoom on the content pane separates the two.
+      // Rescale the pointer offset with the element's own visual/layout ratio.
+      const scale =
+        track > 0 ? (vertical ? rect.height / track : rect.width / track) : 1;
       const position = vertical
-        ? event.clientY - rect.top - found.clientTop
-        : event.clientX - rect.left - found.clientLeft;
+        ? (event.clientY - rect.top) / scale - found.clientTop
+        : (event.clientX - rect.left) / scale - found.clientLeft;
       overThumb = position >= thumbOffset && position <= thumbOffset + thumb;
     }
     setThumbHover(overThumb ? found : null);

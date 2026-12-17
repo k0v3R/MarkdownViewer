@@ -21,6 +21,7 @@ import { SAMPLE_MARKDOWN } from "./lib/sample";
 import { countWords, lineColAt } from "@shared/text";
 import { resolveOpenConflict, resolveSaveConflict } from "@shared/policy";
 import { isMarkdownPath } from "@shared/extensions";
+import { sameWindowsPath } from "@shared/paths";
 import { findNextMatch, formatDateTime, replaceAllMatches, type FindOptions } from "./lib/find";
 import { nextUntitledName } from "./lib/untitled";
 import { MarkdownView } from "./viewer/MarkdownView";
@@ -264,7 +265,7 @@ export default function App(): ReactNode {
       if (!api) return false;
       const current = docsRef.current.find((doc) => doc.id === id);
       if (!current) return false;
-      if (targetPath === current.path) {
+      if (current.path !== null && sameWindowsPath(targetPath, current.path)) {
         // The file may have been edited by another program since it was opened.
         const stat = await api.statFile(targetPath);
         const conflict = resolveSaveConflict({
@@ -307,7 +308,9 @@ export default function App(): ReactNode {
   const readFileIntoTab = useCallback(
     async (path: string): Promise<boolean> => {
       if (!api) return false;
-      const existing = docsRef.current.find((doc) => doc.path === path);
+      const existing = docsRef.current.find(
+        (doc) => doc.path !== null && sameWindowsPath(doc.path, path),
+      );
       const decision = resolveOpenConflict({
         tabFound: existing !== undefined,
         tabDirty: existing?.dirty === true,
@@ -956,7 +959,13 @@ export default function App(): ReactNode {
 
   /* ----------------------------- render ----------------------------- */
 
-  const words = useMemo(() => countWords(activeDoc.text), [activeDoc.text]);
+  // The stats bar shows the word count in view mode only; computing it on
+  // every edit keystroke would run a full-buffer regex per input event on
+  // multi-megabyte documents.
+  const words = useMemo(
+    () => (activeDoc.mode === "view" ? countWords(activeDoc.text) : 0),
+    [activeDoc.mode, activeDoc.text],
+  );
 
   return (
     <div

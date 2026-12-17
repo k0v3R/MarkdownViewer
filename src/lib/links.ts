@@ -73,10 +73,13 @@ function decodePath(value: string): string {
 /** Resolve "." / ".." segments and join with the document directory. */
 function joinWindows(base: string, relative: string): string {
   const parts = base.replace(/[\\/]+$/, "").split(/[\\/]/);
+  // A UNC base ("\\server\share") is already at its root when it has four
+  // parts; popping past it would escape the share into the server level.
+  const minParts = parts.length >= 4 && parts[0] === "" && parts[1] === "" ? 4 : 1;
   for (const segment of relative.split("/")) {
     if (!segment || segment === ".") continue;
     if (segment === "..") {
-      if (parts.length > 1) parts.pop();
+      if (parts.length > minParts) parts.pop();
       continue;
     }
     parts.push(segment);
@@ -137,7 +140,15 @@ export function pathFromPseudoUrl(url: string): string | null {
   const match = /^md(img|file):\/\/local\/(.+)$/.exec(url);
   if (!match) return null;
   try {
-    return decodeURIComponent(match[2]);
+    const decoded = decodeURIComponent(match[2]);
+    // URL parsing collapses a UNC root ("\\server\share") to one leading
+    // slash; restore it. Drive paths keep their decoded form (forward
+    // slashes — Node and the mdimg handler accept either separator).
+    if (!/^[A-Za-z]:/.test(decoded) && /^[\\/]/.test(decoded)) {
+      const unified = decoded.replace(/\//g, "\\");
+      return unified.startsWith("\\\\") ? unified : `\\${unified}`;
+    }
+    return decoded;
   } catch {
     return null;
   }

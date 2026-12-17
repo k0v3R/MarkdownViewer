@@ -231,8 +231,11 @@ export const MdTable: ComponentType<ElementProps<"table">> = (props) => {
     const thumb = thumbRef.current;
     if (!scroll || !track || !thumb) return;
     const table = tableRef.current;
-    const tableWidth =
-      table?.getBoundingClientRect().width ?? scroll.scrollWidth;
+    // All geometry must live in layout units: the content pane carries a CSS
+    // zoom, which scales getBoundingClientRect but leaves offset/client/scroll
+    // metrics untouched. Mixing the two spaces corrupts the overflow gate,
+    // thumb size and thumb offset whenever zoom != 100%.
+    const tableWidth = table?.offsetWidth ?? scroll.scrollWidth;
     const trackWidth = track.clientWidth;
     const geometry = tableThumbGeometry({
       tableWidth,
@@ -262,7 +265,7 @@ export const MdTable: ComponentType<ElementProps<"table">> = (props) => {
     // 80% of the visible area.
     const viewer = scroll.closest(".md-scroll");
     const viewerHeight = viewer instanceof HTMLElement ? viewer.clientHeight : 0;
-    const tableHeight = table?.getBoundingClientRect().height ?? 0;
+    const tableHeight = table?.offsetHeight ?? 0;
     setSticky(viewerHeight > 0 && tableHeight > viewerHeight * 0.8);
   }, []);
 
@@ -300,7 +303,11 @@ export const MdTable: ComponentType<ElementProps<"table">> = (props) => {
       const scroll = scrollRef.current;
       const thumb = thumbRef.current;
       if (!track || !scroll || !thumb || event.button !== 0) return;
-      const trackLeft = track.getBoundingClientRect().left;
+      // The drag math runs in layout units (clientWidth/offsetWidth), but
+      // pointer coordinates are viewport units. The content pane's CSS zoom
+      // makes them differ; the track's own rect/client ratio converts.
+      const trackRect = track.getBoundingClientRect();
+      const zoom = track.clientWidth > 0 ? trackRect.width / track.clientWidth : 1;
       const trackWidth = track.clientWidth;
       const thumbWidth = thumb.offsetWidth;
       const maxThumb = Math.max(0, trackWidth - thumbWidth);
@@ -311,18 +318,20 @@ export const MdTable: ComponentType<ElementProps<"table">> = (props) => {
       } catch {
         // Pointer capture is a nicety; drag tracking works without it.
       }
-      const tableWidth =
-        tableRef.current?.getBoundingClientRect().width ?? scroll.scrollWidth;
+      const tableWidth = tableRef.current?.offsetWidth ?? scroll.scrollWidth;
       const ratio = tableWidth / trackWidth;
       // Grabbing the thumb keeps the grabbed point under the cursor; clicking
       // the track centers the thumb under it.
       const grabbed = jump
         ? thumbWidth / 2
-        : Math.min(thumbWidth, Math.max(0, event.clientX - thumb.getBoundingClientRect().left));
+        : Math.min(
+            thumbWidth,
+            Math.max(0, (event.clientX - thumb.getBoundingClientRect().left) / zoom),
+          );
       dragRef.current = (clientX: number): void => {
         const thumbLeft = Math.min(
           maxThumb,
-          Math.max(0, clientX - trackLeft - grabbed),
+          Math.max(0, (clientX - trackRect.left) / zoom - grabbed),
         );
         scroll.scrollLeft = thumbLeft * ratio;
       };

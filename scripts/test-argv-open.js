@@ -21,11 +21,19 @@ function runOnce(index) {
       windowsHide: true,
       env: { ...process.env, ELECTRON_ENABLE_LOGGING: "1" },
     });
+    let output = "";
     let opened = false;
+    let deliveredPath = null;
     let settled = false;
-    const finish = (ok) => {
+    const finish = () => {
       if (settled) return;
       settled = true;
+      // The marker alone is not enough: the app once delivered its own entry
+      // bundle (out/main/index.js) instead of the requested file. Assert on
+      // the delivered path itself.
+      const expected = path.resolve(TARGET).toLowerCase();
+      const got = deliveredPath ? path.resolve(deliveredPath).toLowerCase() : null;
+      const ok = opened && got === expected;
       try {
         // Kill the whole process tree so the next run starts a fresh instance
         // (the app holds a single-instance lock).
@@ -37,18 +45,26 @@ function runOnce(index) {
       } catch {
         /* already gone */
       }
+      if (opened && got !== expected) {
+        process.stdout.write(`  delivered: ${got ?? "(none)"}\n  expected:  ${expected}\n`);
+      }
       resolve(ok);
     };
     const onData = (buf) => {
-      const text = buf.toString();
-      if (text.includes(MARKER)) opened = true;
+      output += buf.toString();
+      if (!opened && output.includes(MARKER)) {
+        // The marker line may straddle chunks, so scan the accumulated text.
+        const line = output.split("\n").find((l) => l.includes(MARKER));
+        deliveredPath = line?.slice(line.indexOf(MARKER) + MARKER.length).trim() || null;
+        opened = true;
+      }
       // Give the renderer a moment after delivery to render the tab.
-      if (opened) setTimeout(() => finish(true), 500);
+      if (opened) setTimeout(finish, 500);
     };
     child.stdout.on("data", onData);
     child.stderr.on("data", onData);
-    child.on("exit", () => finish(opened));
-    setTimeout(() => finish(opened), 10000);
+    child.on("exit", () => finish());
+    setTimeout(finish, 10000);
     void index;
   });
 }

@@ -44,7 +44,8 @@ export function FindReplace({
       onClose();
       return;
     }
-    if (event.key === "Enter" && !event.shiftKey) {
+    if (event.key === "Enter") {
+      // Shift+Enter searches upward, plain Enter searches downward.
       event.preventDefault();
       onFindNext(event.shiftKey ? "up" : "down");
     }
