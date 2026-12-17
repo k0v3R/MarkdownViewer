@@ -59,7 +59,9 @@ the Open dialog or Explorer's "Open with".
   (`$...$` and `$$...$$`), Mermaid diagrams, Shiki `github-light`/`github-dark`
   code highlighting *without* line numbers, zai light/dark design tokens
 - **Code fields** exactly like ZCode: language chip with the matching file icon
-  (all 1146 ZCode material icons), wrap + copy actions, 6px hover-only scroller
+  (the ZCode material icon chain over the vendored 1146-icon set; only the
+  resolver-reachable icons ship in the bundle), wrap + copy actions, 6px
+  hover-only scroller
 - **Tables**: rounded frame with a Copy Markdown / Download CSV toolbar;
   the hover-only virtual scrollbar appears only when the table overflows and
   sticks to the viewport bottom for tall tables
@@ -151,6 +153,7 @@ src/                              React renderer: App state machine (view|edit),
                                   (gallery grouping), tableScrollbar, panZoom,
                                   diagramZoom, download, find
   src/assets/file-icons/          1146 vendored ZCode material file icons
+                                  (the resolver-reachable subset is bundled)
 shared/                           types + pure logic shared by all processes
 tests/                            vitest suites; fixtures in tests/fixtures/
 scripts/                          manual diagnostics — see scripts/README.md
